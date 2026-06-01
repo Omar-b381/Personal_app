@@ -3,7 +3,7 @@ const { callOpenAI } = require('./openai');
 const { callGoogle } = require('./google');
 const { callOllama } = require('./ollama');
 
-async function handleAIRequest({ task, prompt, provider, apiKey, model }) {
+async function handleAIRequest({ task, prompt, provider, apiKey, model, baseUrl }) {
   // تحديد المزود تلقائياً بناء على نوع المهمة إذا لم يتم تحديده صراحة
   let selectedProvider = provider;
   if (!selectedProvider) {
@@ -21,13 +21,16 @@ async function handleAIRequest({ task, prompt, provider, apiKey, model }) {
   // توجيه المكالمة إلى المزود المختار
   switch (selectedProvider.toLowerCase()) {
     case 'anthropic':
-      return await callAnthropic(prompt, apiKey, model);
+      return await callAnthropic(prompt, apiKey, model, baseUrl);
     case 'openai':
-      return await callOpenAI(prompt, apiKey, model);
+      return await callOpenAI(prompt, apiKey, model, baseUrl);
     case 'google':
-      return await callGoogle(prompt, apiKey, model);
+      return await callGoogle(prompt, apiKey, model, baseUrl);
     case 'ollama':
-      return await callOllama(prompt, model);
+      return await callOllama(prompt, model, baseUrl);
+    case 'custom':
+      // استخدام تكامل OpenAI المخصص (OpenAI-compatible) بتمرير العنوان الخاص
+      return await callOpenAI(prompt, apiKey, model, baseUrl);
     default:
       throw new Error(`مزود الخدمة "${selectedProvider}" غير معروف أو غير معرّف حالياً.`);
   }

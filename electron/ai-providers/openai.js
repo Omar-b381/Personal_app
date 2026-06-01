@@ -1,11 +1,16 @@
 const { OpenAI } = require('openai');
 
-async function callOpenAI(prompt, apiKey, model = 'gpt-4o') {
+async function callOpenAI(prompt, apiKey, model = 'gpt-4o', baseUrl) {
   if (!apiKey) {
     throw new Error('مفتاح API الخاص بـ OpenAI غير متوفر. يرجى تكوينه في قسم الإعدادات لتفعيل المساعدة "وفاء".');
   }
   
-  const openai = new OpenAI({ apiKey });
+  const options = { apiKey };
+  if (baseUrl) {
+    options.baseURL = baseUrl;
+  }
+  
+  const openai = new OpenAI(options);
   
   const response = await openai.chat.completions.create({
     model: model || 'gpt-4o',

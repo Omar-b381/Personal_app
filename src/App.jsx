@@ -193,7 +193,7 @@ function App() {
           {activeTab === 'crm' && <CRM />}
           {activeTab === 'ai-chat' && <AIChat />}
           {activeTab === 'settings' && (
-            <div className="max-w-4xl mx-auto glass-panel p-8 rounded-3xl space-y-8">
+            <div className="max-w-4xl mx-auto glass-panel p-8 rounded-3xl space-y-8 animate-fadeIn">
               <div>
                 <h2 className="text-2xl font-bold font-cairo text-white mb-2">إعدادات النظام والـ APIs</h2>
                 <p className="text-sm text-gray-400">قم بتكوين مفاتيح الخدمات السحابية والذكاء الاصطناعي لحفظها محلياً وبشكل آمن تماماً.</p>
@@ -218,81 +218,121 @@ function App() {
                     onChange={(e) => updateSettings({ activeAiProvider: e.target.value })}
                     className="w-full glass-input p-3 rounded-xl text-sm"
                   >
-                    <option value="anthropic">Anthropic Claude (موصى به)</option>
+                    <option value="anthropic">Anthropic Claude</option>
                     <option value="openai">OpenAI GPT</option>
                     <option value="google">Google Gemini</option>
-                    <option value="ollama">Ollama (محلي بالكامل)</option>
+                    <option value="ollama">Ollama (محلي)</option>
+                    <option value="custom">مزود مخصص (OpenAI-compatible)</option>
                   </select>
                 </div>
+              </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-gray-400 mb-2">النموذج المختار (AI Model)</label>
-                  <input 
-                    type="text" 
-                    value={settings.activeAiModel}
-                    onChange={(e) => updateSettings({ activeAiModel: e.target.value })}
-                    className="w-full glass-input p-3 rounded-xl text-sm font-mono"
-                    placeholder="مثال: claude-3-5-sonnet-20241022"
-                  />
-                </div>
+              <hr className="border-white/5 my-6" />
 
-                <div>
-                  <label className="block text-xs font-bold text-gray-400 mb-2">عنوان Ollama المحلي</label>
-                  <input 
-                    type="text" 
-                    value={settings.ollamaBaseUrl}
-                    onChange={(e) => updateSettings({ ollamaBaseUrl: e.target.value })}
-                    className="w-full glass-input p-3 rounded-xl text-sm font-mono"
-                    placeholder="http://localhost:11434"
-                  />
+              {/* إعدادات كل مزود على حدة */}
+              <div className="space-y-6">
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Sparkles className="h-5 w-5 text-accent animate-pulse" /> إعدادات مزودي الخدمة (AI Providers Settings)
+                </h3>
+
+                <div className="space-y-6">
+                  {/* تكوين Anthropic */}
+                  <div className="p-5 rounded-2xl bg-white/5 border border-white/5 space-y-4">
+                    <h4 className="text-sm font-bold text-white">Anthropic Claude</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-400 mb-1">API Key</label>
+                        <input type="password" value={settings.anthropicApiKey} onChange={(e) => updateSettings({ anthropicApiKey: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" placeholder="sk-ant-..." />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-400 mb-1">Base URL</label>
+                        <input type="text" value={settings.anthropicBaseUrl} onChange={(e) => updateSettings({ anthropicBaseUrl: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-400 mb-1">Model Name</label>
+                        <input type="text" value={settings.anthropicModel} onChange={(e) => updateSettings({ anthropicModel: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* تكوين OpenAI */}
+                  <div className="p-5 rounded-2xl bg-white/5 border border-white/5 space-y-4">
+                    <h4 className="text-sm font-bold text-white">OpenAI GPT</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-400 mb-1">API Key</label>
+                        <input type="password" value={settings.openaiApiKey} onChange={(e) => updateSettings({ openaiApiKey: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" placeholder="sk-..." />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-400 mb-1">Base URL</label>
+                        <input type="text" value={settings.openaiBaseUrl} onChange={(e) => updateSettings({ openaiBaseUrl: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-400 mb-1">Model Name</label>
+                        <input type="text" value={settings.openaiModel} onChange={(e) => updateSettings({ openaiModel: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* تكوين Google */}
+                  <div className="p-5 rounded-2xl bg-white/5 border border-white/5 space-y-4">
+                    <h4 className="text-sm font-bold text-white">Google Gemini</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-400 mb-1">API Key</label>
+                        <input type="password" value={settings.googleApiKey} onChange={(e) => updateSettings({ googleApiKey: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" placeholder="AIzaSy..." />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-400 mb-1">Base URL</label>
+                        <input type="text" value={settings.googleBaseUrl} onChange={(e) => updateSettings({ googleBaseUrl: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-400 mb-1">Model Name</label>
+                        <input type="text" value={settings.googleModel} onChange={(e) => updateSettings({ googleModel: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* تكوين Ollama */}
+                  <div className="p-5 rounded-2xl bg-white/5 border border-white/5 space-y-4">
+                    <h4 className="text-sm font-bold text-white">Ollama (Local)</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-400 mb-1">Base URL</label>
+                        <input type="text" value={settings.ollamaBaseUrl} onChange={(e) => updateSettings({ ollamaBaseUrl: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-400 mb-1">Model Name</label>
+                        <input type="text" value={settings.ollamaModel} onChange={(e) => updateSettings({ ollamaModel: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* تكوين Custom OpenAI-compatible */}
+                  <div className="p-5 rounded-2xl bg-white/5 border border-white/5 space-y-4">
+                    <h4 className="text-sm font-bold text-white">مزود مخصص (OpenAI-compatible مثل DeepSeek, Groq, OpenRouter)</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-400 mb-1">API Key</label>
+                        <input type="password" value={settings.customApiKey} onChange={(e) => updateSettings({ customApiKey: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" placeholder="sk-..." />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-400 mb-1">Base URL</label>
+                        <input type="text" value={settings.customBaseUrl} onChange={(e) => updateSettings({ customBaseUrl: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" placeholder="https://api.deepseek.com/v1" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-gray-400 mb-1">Model Name</label>
+                        <input type="text" value={settings.customModel} onChange={(e) => updateSettings({ customModel: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" placeholder="deepseek-chat" />
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
               <hr className="border-white/5 my-6" />
 
               <div className="space-y-6">
-                <h3 className="text-lg font-bold text-white">مفاتيح API السحابية</h3>
-                
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-bold text-gray-400 mb-2">Anthropic API Key (مطلوب لوفاء الافتراضية)</label>
-                    <input 
-                      type="password" 
-                      value={settings.anthropicApiKey}
-                      onChange={(e) => updateSettings({ anthropicApiKey: e.target.value })}
-                      className="w-full glass-input p-3 rounded-xl text-sm font-mono"
-                      placeholder="sk-ant-..."
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-400 mb-2">OpenAI API Key</label>
-                    <input 
-                      type="password" 
-                      value={settings.openaiApiKey}
-                      onChange={(e) => updateSettings({ openaiApiKey: e.target.value })}
-                      className="w-full glass-input p-3 rounded-xl text-sm font-mono"
-                      placeholder="sk-..."
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-400 mb-2">Google Gemini API Key</label>
-                    <input 
-                      type="password" 
-                      value={settings.googleApiKey}
-                      onChange={(e) => updateSettings({ googleApiKey: e.target.value })}
-                      className="w-full glass-input p-3 rounded-xl text-sm font-mono"
-                      placeholder="AIzaSy..."
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <hr className="border-white/5 my-6" />
-
-              <div className="space-y-6">
-                <h3 className="text-lg font-bold text-white">إعدادات قاعدة بيانات Supabase (اختياري للتزامن)</h3>
+                <h3 className="text-lg font-bold text-white">إعدادات قاعدة بيانات Supabase (الربط والمزامنة)</h3>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
@@ -317,6 +357,19 @@ function App() {
                     />
                   </div>
                 </div>
+                
+                {settings.supabaseUrl && settings.supabaseKey && (
+                  <button 
+                    type="button" 
+                    onClick={async () => {
+                      const success = await useLifeStore.getState().syncWithSupabase();
+                      alert(success ? '✓ تمت المزامنة وجلب كافة البيانات بنجاح!' : '× فشل الاتصال بقاعدة البيانات. تحقق من صحة المفاتيح.');
+                    }}
+                    className="text-xs font-bold bg-brandGreen text-white px-5 py-3 rounded-xl hover:opacity-90 shadow-lg shadow-brandGreen/20"
+                  >
+                    مزامنة وتنزيل البيانات الحالية من الجداول 🔄
+                  </button>
+                )}
               </div>
             </div>
           )}

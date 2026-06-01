@@ -180,11 +180,32 @@ export async function askWafaa(userInput, state) {
   const settings = state.settings;
   const provider = settings.activeAiProvider || 'anthropic';
   
-  // تحديد مفتاح الـ API المناسب بناءً على المزود المختار
+  // تحديد الإعدادات المناسبة بناءً على المزود المختار
   let apiKey = '';
-  if (provider === 'anthropic') apiKey = settings.anthropicApiKey;
-  else if (provider === 'openai') apiKey = settings.openaiApiKey;
-  else if (provider === 'google') apiKey = settings.googleApiKey;
+  let baseUrl = '';
+  let model = '';
+
+  if (provider === 'anthropic') {
+    apiKey = settings.anthropicApiKey;
+    baseUrl = settings.anthropicBaseUrl;
+    model = settings.anthropicModel;
+  } else if (provider === 'openai') {
+    apiKey = settings.openaiApiKey;
+    baseUrl = settings.openaiBaseUrl;
+    model = settings.openaiModel;
+  } else if (provider === 'google') {
+    apiKey = settings.googleApiKey;
+    baseUrl = settings.googleBaseUrl;
+    model = settings.googleModel;
+  } else if (provider === 'ollama') {
+    apiKey = '';
+    baseUrl = settings.ollamaBaseUrl;
+    model = settings.ollamaModel;
+  } else if (provider === 'custom') {
+    apiKey = settings.customApiKey;
+    baseUrl = settings.customBaseUrl;
+    model = settings.customModel;
+  }
   
   // التحقق من وجود مفتاح الـ API إذا لم يكن المزود هو Ollama محلي
   if (provider !== 'ollama' && !apiKey) {
@@ -227,7 +248,8 @@ ${contextSnapshot}`;
     finalPrompt,
     provider,
     apiKey,
-    settings.activeAiModel
+    model,
+    baseUrl
   );
 
   return response;

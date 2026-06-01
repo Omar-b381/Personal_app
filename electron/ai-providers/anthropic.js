@@ -1,11 +1,16 @@
 const { Anthropic } = require('@anthropic-ai/sdk');
 
-async function callAnthropic(prompt, apiKey, model = 'claude-3-5-sonnet-20241022') {
+async function callAnthropic(prompt, apiKey, model = 'claude-3-5-sonnet-20241022', baseUrl) {
   if (!apiKey) {
     throw new Error('مفتاح API الخاص بـ Anthropic غير متوفر. يرجى تكوينه في قسم الإعدادات لتفعيل المساعدة "وفاء".');
   }
   
-  const anthropic = new Anthropic({ apiKey });
+  const options = { apiKey };
+  if (baseUrl) {
+    options.baseURL = baseUrl;
+  }
+  
+  const anthropic = new Anthropic(options);
   
   const response = await anthropic.messages.create({
     model: model || 'claude-3-5-sonnet-20241022',

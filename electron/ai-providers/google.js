@@ -1,11 +1,16 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
-async function callGoogle(prompt, apiKey, model = 'gemini-2.5-flash') {
+async function callGoogle(prompt, apiKey, model = 'gemini-2.5-flash', baseUrl) {
   if (!apiKey) {
     throw new Error('مفتاح API الخاص بـ Google Gemini غير متوفر. يرجى تكوينه في قسم الإعدادات لتفعيل المساعدة "وفاء".');
   }
   
-  const genAI = new GoogleGenerativeAI(apiKey);
+  const options = {};
+  if (baseUrl) {
+    options.baseUrl = baseUrl;
+  }
+  
+  const genAI = new GoogleGenerativeAI(apiKey, options);
   const genModel = genAI.getGenerativeModel({
     model: model || 'gemini-2.5-flash',
     systemInstruction: `أنتِ "وفاء" — مساعدة ذكاء اصطناعي عربية متكاملة متخصصة في:

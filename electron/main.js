@@ -78,9 +78,9 @@ app.whenReady().then(() => {
   });
 
   // معالجة طلبات الذكاء الاصطناعي من الواجهة الأمامية
-  ipcMain.handle('ai:request', async (event, { task, prompt, provider, apiKey, model }) => {
+  ipcMain.handle('ai:request', async (event, { task, prompt, provider, apiKey, model, baseUrl }) => {
     try {
-      return await handleAIRequest({ task, prompt, provider, apiKey, model });
+      return await handleAIRequest({ task, prompt, provider, apiKey, model, baseUrl });
     } catch (error) {
       console.error("خطأ في معالجة طلب الذكاء الاصطناعي:", error);
       throw new Error(error.message);

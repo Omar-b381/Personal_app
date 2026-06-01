@@ -1,64 +1,8 @@
 import { create } from 'zustand';
+import { supabase, updateGlobalSupabase } from '../lib/supabase';
 
-// البيانات التجريبية الغنية لتشغيل التطبيق فوراً
-const INITIAL_TASKS = [
-  { id: '1', title: 'تجهيز نموذج العرض المالي لعميل متجر العطور', priority: 'urgent_important', status: 'todo', estimated_minutes: 90, actual_minutes: 0, due_date: '2026-06-02', tags: ['الأعمال', 'مالية'] },
-  { id: '2', title: 'كتابة ونشر بوست لينكدإن الأسبوعي عن بناء البراند الشخصي بالذكاء الاصطناعي', priority: 'important', status: 'in_progress', estimated_minutes: 45, actual_minutes: 20, due_date: '2026-06-01', tags: ['البراند', 'تسويق'] },
-  { id: '3', title: 'دفع فاتورة اشتراك خادم الاستضافة والاستضافة السحابية', priority: 'urgent', status: 'todo', estimated_minutes: 15, actual_minutes: 0, due_date: '2026-06-01', tags: ['مصاريف'] },
-  { id: '4', title: 'قراءة فصل من كتاب "العادات الذرية" لجيمس كلير', priority: 'neither', status: 'done', estimated_minutes: 30, actual_minutes: 35, due_date: '2026-05-31', tags: ['تطوير شخصي'] },
-  { id: '5', title: 'مراجعة أداء منشورات تويتر وتجميع الأسئلة الأكثر شيوعاً للاستفادة منها في المحتوى القادم', priority: 'important', status: 'todo', estimated_minutes: 60, actual_minutes: 0, due_date: '2026-06-03', tags: ['البراند', 'أبحاث'] }
-];
-
-const INITIAL_TRANSACTIONS = [
-  { id: '1', amount: 35000, currency: 'EGP', type: 'income', category: 'العمل الحر', subcategory: 'تطوير تطبيق ويب', description: 'الدفعة الثانية لمشروع شركة العقارات', date: '2026-05-28', is_recurring: false, tags: ['مشاريع', 'عملاء'] },
-  { id: '2', amount: 15000, currency: 'EGP', type: 'income', category: 'راتب', subcategory: 'وظيفة أساسية', description: 'الراتب الشهري الأساسي للنصف الثاني من الشهر', date: '2026-05-31', is_recurring: true, tags: ['راتب'] },
-  { id: '3', amount: 2800, currency: 'EGP', type: 'expense', category: 'المعيشة', subcategory: 'مشتريات بقالة', description: 'مشتريات البقالة الأسبوعية للمنزل', date: '2026-06-01', is_recurring: false, tags: ['طعام', 'منزل'] },
-  { id: '4', amount: 1200, currency: 'EGP', type: 'expense', category: 'الاشتراكات', subcategory: 'أدوات إنتاجية', description: 'اشتراك شهري في أداة إدارة المهام الممتازة', date: '2026-05-25', is_recurring: true, tags: ['برمجيات'] },
-  { id: '5', amount: 4500, currency: 'EGP', type: 'expense', category: 'التسويق', subcategory: 'إعلانات ممولة', description: 'حملة إعلانات لصفحة الفيس بوك والإنستغرام للخدمة الجديدة', date: '2026-05-30', is_recurring: false, tags: ['براند', 'نمو'] }
-];
-
-const INITIAL_HABITS = [
-  { id: '1', name: 'الرياضة الصباحية (20 دقيقة)', frequency: 'daily', target_count: 1, category: 'health', color: '#EF4444', is_active: true },
-  { id: '2', name: 'القراءة اليومية (10 صفحات)', frequency: 'daily', target_count: 1, category: 'learning', color: '#6366F1', is_active: true },
-  { id: '3', name: 'كتابة تدوينة اليوميات والامتنان اليومي', frequency: 'daily', target_count: 1, category: 'journal', color: '#EC4899', is_active: true },
-  { id: '4', name: 'التواصل مع جهة اتصال واحدة لتقوية النتورك', frequency: 'daily', target_count: 1, category: 'crm', color: '#8B5CF6', is_active: true }
-];
-
-const INITIAL_HABIT_LOGS = [
-  { id: '101', habit_id: '1', date: '2026-06-01', completed_count: 1, note: 'تمارين كارديو خفيفة في المنزل', mood_rating: 4 },
-  { id: '102', habit_id: '2', date: '2026-06-01', completed_count: 1, note: 'أنهيت فصل البرمجة الشيئية', mood_rating: 5 },
-  { id: '103', habit_id: '1', date: '2026-05-31', completed_count: 1, note: 'جري نصف ساعة', mood_rating: 4 },
-  { id: '104', habit_id: '2', date: '2026-05-31', completed_count: 0, note: 'كنت متعباً جداً ولم أقرأ اليوم', mood_rating: 2 }
-];
-
-const INITIAL_CRM_CONTACTS = [
-  { id: '1', name: 'م. أحمد عبد الرحمن', title: 'مدير العمليات وشريك مؤسس', company: 'فنتك أرابيا', email: 'ahmed@fintech.ar', phone: '01012345678', linkedin_url: 'https://linkedin.com/in/ahmed-fintech', relationship_type: 'client', relationship_strength: 5, last_interaction: '2026-05-28', next_followup: '2026-06-05', notes: 'عميل محتمل لمشروع الأتمتة المالي. مهتم بالذكاء الاصطناعي.', tags: ['عميل مهتم', 'فنتك'] },
-  { id: '2', name: 'د. منى الشاذلي', title: 'مستشارة أعمال ومستثمرة ملائكية', company: 'شركاء النمو', email: 'mona@growthpartners.com', phone: '01122233344', linkedin_url: 'https://linkedin.com/in/mona-investor', relationship_type: 'mentor', relationship_strength: 4, last_interaction: '2026-05-20', next_followup: '2026-06-15', notes: 'المرشدة الخاصة بي في رحلة ريادة الأعمال وتطوير البراند الشخصي.', tags: ['مرشد', 'استثمار'] },
-  { id: '3', name: 'أنس المغربي', title: 'مطور واجهات أمامية أولى', company: 'حسوب', email: 'anas@hasoub.com', phone: '01299988877', linkedin_url: 'https://linkedin.com/in/anas-frontend', relationship_type: 'peer', relationship_strength: 3, last_interaction: '2026-05-30', next_followup: '2026-06-10', notes: 'زميل ومهندس محترف، نتناقش دوماً في تقنيات فرونت إند وواجهات المستخدم الرائعة.', tags: ['صديق مهني', 'تقنية'] }
-];
-
-const INITIAL_BRAND_PROFILE = {
-  name: 'أحمد مصطفى',
-  brand_name: 'أحمد مصطفى - AI & Automation Strategy',
-  niche: 'أتمتة الأعمال باستخدام الذكاء الاصطناعي وتطوير الحلول السحابية للمؤسسات الناشئة والمستقلين',
-  target_audience: 'رواد الأعمال، مدراء المشاريع، والمستقلون الراغبون في توفير وقتهم ومضاعفة كفاءتهم',
-  value_proposition: 'أساعدك على تحويل أعمالك اليومية المكررة إلى نظام مؤتمت يعمل بالكامل بالذكاء الاصطناعي لتوفير 20+ ساعة أسبوعياً والتركيز على نمو براندك الشخصي وأرباحك.',
-  tone_of_voice: {
-    language: 'عربي/إنجليزي',
-    style: 'مهني، عملي، مدعوم بالأرقام والأدلة، خفيف ومفهوم بدون تعقيدات أكاديمية.'
-  },
-  content_pillars: [
-    'أدوات الذكاء الاصطناعي العملية وأتمتة المهام اليومية للإنتاجية الشخصية والعملية.',
-    'دراسات حالة حقيقية (Case Studies) لمشاريع وتطبيقات قمت ببنائها وحساب العائد المالي لها.',
-    'رحلتي الشخصية كمطور وتجربتي مع العمل الحر وبناء براند شخصي مستدام.'
-  ],
-  platforms: ['LinkedIn', 'Twitter/X', 'YouTube Shorts']
-};
-
-const INITIAL_CONTENT_ITEMS = [
-  { id: '1', title: 'بوست الإعلان عن إطلاق أداة LifeOS', platform: 'LinkedIn', content_text: 'الحمد لله، بعد أشهر من العمل والدمج بين Electron والذكاء الاصطناعي، أطلقت اليوم LifeOS. التطبيق صممته لمساعدة المستقلين ورواد الأعمال على إدارة حياتهم وماليتهم وبناء هويتهم في مكان واحد بخصوصية تامة.\n\nمن أهم الميزات فيه المساعدة الذكية "وفاء" التي تقرأ سياقك المالي والعملي وتقترح خطتك.\n\nرأيكم يهمنا!', status: 'published', scheduled_date: '2026-06-01T09:00:00Z', published_url: 'https://linkedin.com/posts/ahmed-lifeos', ai_generated: true, performance_metrics: { views: 1250, likes: 88, comments: 24 }, content_pillar: 'رحلتي الشخصية' },
-  { id: '2', title: 'خيط تويتر عن أتمتة المصاريف والمدخرات', platform: 'Twitter/X', content_text: '1/ هل فكرت يوماً أين تذهب أموالك كفريلانسر؟ في هذا الخيط سأشارككم طريقتي البسيطة لإدارة الدخل والميزانية باستخدام قاعدة 50/30/20 وكيف تطبقها برمجياً لتوفر وقتك وجهدك 🧵👇', status: 'scheduled', scheduled_date: '2026-06-02T16:00:00Z', published_url: '', ai_generated: true, performance_metrics: {}, content_pillar: 'أدوات الذكاء الاصطناعي والإنتاجية المالية' }
-];
+// الهوية الثابتة لملف المستخدم الفردي على نسخة سطح المكتب لضمان التحديث على نفس السجل
+const USER_PROFILE_ID = '00000000-0000-0000-0000-000000000000';
 
 export const useLifeStore = create((set, get) => {
   // دالة مساعدة لجلب البيانات المخزنة محلياً أو العودة للقيم الافتراضية
@@ -82,129 +26,348 @@ export const useLifeStore = create((set, get) => {
   };
 
   return {
-    // 1. البيانات وحالتها
-    tasks: getLocalData('tasks', INITIAL_TASKS),
-    transactions: getLocalData('transactions', INITIAL_TRANSACTIONS),
-    habits: getLocalData('habits', INITIAL_HABITS),
-    habitLogs: getLocalData('habit_logs', INITIAL_HABIT_LOGS),
-    contacts: getLocalData('contacts', INITIAL_CRM_CONTACTS),
-    brandProfile: getLocalData('brand_profile', INITIAL_BRAND_PROFILE),
-    contentItems: getLocalData('content_items', INITIAL_CONTENT_ITEMS),
+    // 1. البيانات وحالتها (تم تصفير البيانات الافتراضية بالكامل والاعتماد على قاعدة البيانات)
+    tasks: getLocalData('tasks', []),
+    transactions: getLocalData('transactions', []),
+    habits: getLocalData('habits', []),
+    habitLogs: getLocalData('habit_logs', []),
+    contacts: getLocalData('contacts', []),
+    brandProfile: getLocalData('brand_profile', {
+      id: USER_PROFILE_ID,
+      name: '',
+      brand_name: '',
+      niche: '',
+      target_audience: '',
+      value_proposition: '',
+      tone_of_voice: { language: '', style: '' },
+      content_pillars: [],
+      platforms: []
+    }),
+    contentItems: getLocalData('content_items', []),
     
     // إعدادات التطبيق والمفاتيح الحساسة
     settings: {
+      userName: localStorage.getItem('lifeos_user_name') || 'مستخدم جديد',
+      activeAiProvider: localStorage.getItem('lifeos_active_provider') || 'anthropic',
+      
       supabaseUrl: localStorage.getItem('lifeos_supabase_url') || '',
       supabaseKey: localStorage.getItem('lifeos_supabase_key') || '',
+      
+      // إعدادات Anthropic Claude
       anthropicApiKey: localStorage.getItem('lifeos_anthropic_key') || '',
+      anthropicBaseUrl: localStorage.getItem('lifeos_anthropic_url') || 'https://api.anthropic.com',
+      anthropicModel: localStorage.getItem('lifeos_anthropic_model') || 'claude-3-5-sonnet-20241022',
+
+      // إعدادات OpenAI GPT
       openaiApiKey: localStorage.getItem('lifeos_openai_key') || '',
+      openaiBaseUrl: localStorage.getItem('lifeos_openai_url') || 'https://api.openai.com/v1',
+      openaiModel: localStorage.getItem('lifeos_openai_model') || 'gpt-4o',
+
+      // إعدادات Google Gemini
       googleApiKey: localStorage.getItem('lifeos_google_key') || '',
+      googleBaseUrl: localStorage.getItem('lifeos_google_url') || 'https://generativelanguage.googleapis.com',
+      googleModel: localStorage.getItem('lifeos_google_model') || 'gemini-2.5-flash',
+
+      // إعدادات Ollama (محلي)
+      ollamaApiKey: '',
       ollamaBaseUrl: localStorage.getItem('lifeos_ollama_url') || 'http://localhost:11434',
-      activeAiProvider: localStorage.getItem('lifeos_active_provider') || 'anthropic',
-      activeAiModel: localStorage.getItem('lifeos_active_model') || 'claude-3-5-sonnet-20241022',
-      userName: localStorage.getItem('lifeos_user_name') || 'أحمد مصطفى'
+      ollamaModel: localStorage.getItem('lifeos_ollama_model') || 'aya:8b',
+
+      // إعدادات مزود مخصص (OpenAI-compatible)
+      customApiKey: localStorage.getItem('lifeos_custom_key') || '',
+      customBaseUrl: localStorage.getItem('lifeos_custom_url') || '',
+      customModel: localStorage.getItem('lifeos_custom_model') || ''
+    },
+
+    // دالة تهيئة الاتصال بـ Supabase وجلب البيانات كاملة
+    syncWithSupabase: async () => {
+      const { supabaseUrl, supabaseKey } = get().settings;
+      if (!supabaseUrl || !supabaseKey) return false;
+
+      // تحديث العميل العام
+      const client = updateGlobalSupabase(supabaseUrl, supabaseKey);
+      if (!client) return false;
+
+      try {
+        console.log("جاري مزامنة وجلب البيانات من Supabase...");
+        
+        // 1. ملف المستخدم
+        const { data: profile } = await client.from('user_profile').select('*').eq('id', USER_PROFILE_ID).maybeSingle();
+        // 2. المهام
+        const { data: tasks } = await client.from('tasks').select('*').order('created_at', { ascending: true });
+        // 3. المعاملات المالية
+        const { data: transactions } = await client.from('transactions').select('*').order('date', { ascending: false });
+        // 4. العادات
+        const { data: habits } = await client.from('habits').select('*').order('created_at', { ascending: true });
+        // 5. سجل العادات
+        const { data: habitLogs } = await client.from('habit_logs').select('*').order('date', { ascending: false });
+        // 6. جهات الاتصال
+        const { data: contacts } = await client.from('contacts').select('*').order('created_at', { ascending: false });
+        // 7. تقويم المحتوى
+        const { data: contentItems } = await client.from('content_items').select('*').order('created_at', { ascending: false });
+
+        set({
+          brandProfile: profile || get().brandProfile,
+          tasks: tasks || [],
+          transactions: transactions || [],
+          habits: habits || [],
+          habitLogs: habitLogs || [],
+          contacts: contacts || [],
+          contentItems: contentItems || []
+        });
+
+        // حفظ البيانات المسترجعة محلياً للاستخدام عند انقطاع الاتصال
+        saveLocalData('brand_profile', profile || get().brandProfile);
+        saveLocalData('tasks', tasks || []);
+        saveLocalData('transactions', transactions || []);
+        saveLocalData('habits', habits || []);
+        saveLocalData('habit_logs', habitLogs || []);
+        saveLocalData('contacts', contacts || []);
+        saveLocalData('content_items', contentItems || []);
+
+        return true;
+      } catch (error) {
+        console.error("خطأ أثناء مزامنة Supabase:", error);
+        return false;
+      }
     },
 
     // 2. عمليات التحكم بالمهام (Tasks Operations)
-    addTask: (task) => {
-      const newTasks = [...get().tasks, { id: crypto.randomUUID(), ...task, actual_minutes: 0, status: 'todo', created_at: new Date().toISOString() }];
+    addTask: async (task) => {
+      const newTask = { id: crypto.randomUUID(), ...task, actual_minutes: 0, status: 'todo', created_at: new Date().toISOString() };
+      const newTasks = [...get().tasks, newTask];
       set({ tasks: newTasks });
       saveLocalData('tasks', newTasks);
+
+      if (supabase) {
+        try {
+          await supabase.from('tasks').insert(newTask);
+        } catch (e) {
+          console.error("فشل المزامنة لـ Supabase:", e);
+        }
+      }
     },
-    updateTask: (id, updatedFields) => {
+    updateTask: async (id, updatedFields) => {
       const newTasks = get().tasks.map(task => task.id === id ? { ...task, ...updatedFields } : task);
       set({ tasks: newTasks });
       saveLocalData('tasks', newTasks);
+
+      if (supabase) {
+        try {
+          await supabase.from('tasks').update(updatedFields).eq('id', id);
+        } catch (e) {
+          console.error("فشل تحديث Supabase:", e);
+        }
+      }
     },
-    deleteTask: (id) => {
+    deleteTask: async (id) => {
       const newTasks = get().tasks.filter(task => task.id !== id);
       set({ tasks: newTasks });
       saveLocalData('tasks', newTasks);
+
+      if (supabase) {
+        try {
+          await supabase.from('tasks').delete().eq('id', id);
+        } catch (e) {
+          console.error("فشل حذف من Supabase:", e);
+        }
+      }
     },
 
     // 3. عمليات الشؤون المالية (Finance Operations)
-    addTransaction: (transaction) => {
-      const newTransactions = [{ id: crypto.randomUUID(), ...transaction, date: transaction.date || new Date().toISOString().split('T')[0], created_at: new Date().toISOString() }, ...get().transactions];
+    addTransaction: async (transaction) => {
+      const newTransaction = { id: crypto.randomUUID(), ...transaction, date: transaction.date || new Date().toISOString().split('T')[0], created_at: new Date().toISOString() };
+      const newTransactions = [newTransaction, ...get().transactions];
       set({ transactions: newTransactions });
       saveLocalData('transactions', newTransactions);
+
+      if (supabase) {
+        try {
+          await supabase.from('transactions').insert(newTransaction);
+        } catch (e) {
+          console.error(e);
+        }
+      }
     },
-    deleteTransaction: (id) => {
+    deleteTransaction: async (id) => {
       const newTransactions = get().transactions.filter(t => t.id !== id);
       set({ transactions: newTransactions });
       saveLocalData('transactions', newTransactions);
+
+      if (supabase) {
+        try {
+          await supabase.from('transactions').delete().eq('id', id);
+        } catch (e) {
+          console.error(e);
+        }
+      }
     },
 
     // 4. عمليات تتبع العادات (Habits Operations)
-    addHabit: (habit) => {
-      const newHabits = [...get().habits, { id: crypto.randomUUID(), ...habit, is_active: true, created_at: new Date().toISOString() }];
+    addHabit: async (habit) => {
+      const newHabit = { id: crypto.randomUUID(), ...habit, is_active: true, created_at: new Date().toISOString() };
+      const newHabits = [...get().habits, newHabit];
       set({ habits: newHabits });
       saveLocalData('habits', newHabits);
+
+      if (supabase) {
+        try {
+          await supabase.from('habits').insert(newHabit);
+        } catch (e) {
+          console.error(e);
+        }
+      }
     },
-    deleteHabit: (id) => {
+    deleteHabit: async (id) => {
       const newHabits = get().habits.filter(h => h.id !== id);
       const newLogs = get().habitLogs.filter(l => l.habit_id !== id);
       set({ habits: newHabits, habitLogs: newLogs });
       saveLocalData('habits', newHabits);
       saveLocalData('habit_logs', newLogs);
+
+      if (supabase) {
+        try {
+          await supabase.from('habits').delete().eq('id', id);
+        } catch (e) {
+          console.error(e);
+        }
+      }
     },
-    toggleHabitComplete: (habitId, date, moodRating = 4, note = '') => {
+    toggleHabitComplete: async (habitId, date, moodRating = 4, note = '') => {
       const existingLogIndex = get().habitLogs.findIndex(log => log.habit_id === habitId && log.date === date);
       let newLogs = [...get().habitLogs];
       
       if (existingLogIndex >= 0) {
-        // إذا كان السجل موجوداً نقوم بإلغائه
+        const targetLog = newLogs[existingLogIndex];
         newLogs.splice(existingLogIndex, 1);
+        set({ habitLogs: newLogs });
+        saveLocalData('habit_logs', newLogs);
+        
+        if (supabase) {
+          try {
+            await supabase.from('habit_logs').delete().eq('id', targetLog.id);
+          } catch (e) {
+            console.error(e);
+          }
+        }
       } else {
-        // إضافة سجل إتمام العادة
-        newLogs.push({
+        const newLog = {
           id: crypto.randomUUID(),
           habit_id: habitId,
           date,
           completed_count: 1,
           mood_rating: moodRating,
           note
-        });
+        };
+        newLogs.push(newLog);
+        set({ habitLogs: newLogs });
+        saveLocalData('habit_logs', newLogs);
+
+        if (supabase) {
+          try {
+            await supabase.from('habit_logs').insert(newLog);
+          } catch (e) {
+            console.error(e);
+          }
+        }
       }
-      set({ habitLogs: newLogs });
-      saveLocalData('habit_logs', newLogs);
     },
 
     // 5. عمليات إدارة العلاقات (CRM Operations)
-    addContact: (contact) => {
-      const newContacts = [{ id: crypto.randomUUID(), ...contact, last_interaction: contact.last_interaction || new Date().toISOString().split('T')[0] }, ...get().contacts];
+    addContact: async (contact) => {
+      const newContact = { id: crypto.randomUUID(), ...contact, last_interaction: contact.last_interaction || new Date().toISOString().split('T')[0], created_at: new Date().toISOString() };
+      const newContacts = [newContact, ...get().contacts];
       set({ contacts: newContacts });
       saveLocalData('contacts', newContacts);
+
+      if (supabase) {
+        try {
+          await supabase.from('contacts').insert(newContact);
+        } catch (e) {
+          console.error(e);
+        }
+      }
     },
-    updateContact: (id, updatedFields) => {
+    updateContact: async (id, updatedFields) => {
       const newContacts = get().contacts.map(c => c.id === id ? { ...c, ...updatedFields } : c);
       set({ contacts: newContacts });
       saveLocalData('contacts', newContacts);
+
+      if (supabase) {
+        try {
+          await supabase.from('contacts').update(updatedFields).eq('id', id);
+        } catch (e) {
+          console.error(e);
+        }
+      }
     },
-    deleteContact: (id) => {
+    deleteContact: async (id) => {
       const newContacts = get().contacts.filter(c => c.id !== id);
       set({ contacts: newContacts });
       saveLocalData('contacts', newContacts);
+
+      if (supabase) {
+        try {
+          await supabase.from('contacts').delete().eq('id', id);
+        } catch (e) {
+          console.error(e);
+        }
+      }
     },
 
     // 6. عمليات البراند الشخصي والمحتوى (Brand & Content)
-    updateBrandProfile: (profile) => {
-      const newProfile = { ...get().brandProfile, ...profile };
+    updateBrandProfile: async (profile) => {
+      const newProfile = { ...get().brandProfile, ...profile, id: USER_PROFILE_ID };
       set({ brandProfile: newProfile });
       saveLocalData('brand_profile', newProfile);
+
+      if (supabase) {
+        try {
+          await supabase.from('user_profile').upsert(newProfile);
+        } catch (e) {
+          console.error(e);
+        }
+      }
     },
-    addContentItem: (item) => {
-      const newContent = [{ id: crypto.randomUUID(), ...item, created_at: new Date().toISOString() }, ...get().contentItems];
+    addContentItem: async (item) => {
+      const newContentItem = { id: crypto.randomUUID(), ...item, created_at: new Date().toISOString() };
+      const newContent = [newContentItem, ...get().contentItems];
       set({ contentItems: newContent });
       saveLocalData('content_items', newContent);
+
+      if (supabase) {
+        try {
+          await supabase.from('content_items').insert(newContentItem);
+        } catch (e) {
+          console.error(e);
+        }
+      }
     },
-    updateContentItem: (id, updatedFields) => {
+    updateContentItem: async (id, updatedFields) => {
       const newContent = get().contentItems.map(item => item.id === id ? { ...item, ...updatedFields } : item);
       set({ contentItems: newContent });
       saveLocalData('content_items', newContent);
+
+      if (supabase) {
+        try {
+          await supabase.from('content_items').update(updatedFields).eq('id', id);
+        } catch (e) {
+          console.error(e);
+        }
+      }
     },
-    deleteContentItem: (id) => {
+    deleteContentItem: async (id) => {
       const newContent = get().contentItems.filter(item => item.id !== id);
       set({ contentItems: newContent });
       saveLocalData('content_items', newContent);
+
+      if (supabase) {
+        try {
+          await supabase.from('content_items').delete().eq('id', id);
+        } catch (e) {
+          console.error(e);
+        }
+      }
     },
 
     // 7. حفظ الإعدادات ومفاتيح الـ API
@@ -212,45 +375,70 @@ export const useLifeStore = create((set, get) => {
       const updated = { ...get().settings, ...newSettings };
       set({ settings: updated });
       
-      // حفظ كل إعداد محلياً منفصلاً لسهولة التعامل والتوافق مع Electron
+      // حفظ في localStorage
+      if (newSettings.userName !== undefined) localStorage.setItem('lifeos_user_name', newSettings.userName);
+      if (newSettings.activeAiProvider !== undefined) localStorage.setItem('lifeos_active_provider', newSettings.activeAiProvider);
+      
       if (newSettings.supabaseUrl !== undefined) localStorage.setItem('lifeos_supabase_url', newSettings.supabaseUrl);
       if (newSettings.supabaseKey !== undefined) localStorage.setItem('lifeos_supabase_key', newSettings.supabaseKey);
+      
       if (newSettings.anthropicApiKey !== undefined) localStorage.setItem('lifeos_anthropic_key', newSettings.anthropicApiKey);
+      if (newSettings.anthropicBaseUrl !== undefined) localStorage.setItem('lifeos_anthropic_url', newSettings.anthropicBaseUrl);
+      if (newSettings.anthropicModel !== undefined) localStorage.setItem('lifeos_anthropic_model', newSettings.anthropicModel);
+
       if (newSettings.openaiApiKey !== undefined) localStorage.setItem('lifeos_openai_key', newSettings.openaiApiKey);
+      if (newSettings.openaiBaseUrl !== undefined) localStorage.setItem('lifeos_openai_url', newSettings.openaiBaseUrl);
+      if (newSettings.openaiModel !== undefined) localStorage.setItem('lifeos_openai_model', newSettings.openaiModel);
+
       if (newSettings.googleApiKey !== undefined) localStorage.setItem('lifeos_google_key', newSettings.googleApiKey);
+      if (newSettings.googleBaseUrl !== undefined) localStorage.setItem('lifeos_google_url', newSettings.googleBaseUrl);
+      if (newSettings.googleModel !== undefined) localStorage.setItem('lifeos_google_model', newSettings.googleModel);
+
       if (newSettings.ollamaBaseUrl !== undefined) localStorage.setItem('lifeos_ollama_url', newSettings.ollamaBaseUrl);
-      if (newSettings.activeAiProvider !== undefined) localStorage.setItem('lifeos_active_provider', newSettings.activeAiProvider);
-      if (newSettings.activeAiModel !== undefined) localStorage.setItem('lifeos_active_model', newSettings.activeAiModel);
-      if (newSettings.userName !== undefined) localStorage.setItem('lifeos_user_name', newSettings.userName);
+      if (newSettings.ollamaModel !== undefined) localStorage.setItem('lifeos_ollama_model', newSettings.ollamaModel);
+
+      if (newSettings.customApiKey !== undefined) localStorage.setItem('lifeos_custom_key', newSettings.customApiKey);
+      if (newSettings.customBaseUrl !== undefined) localStorage.setItem('lifeos_custom_url', newSettings.customBaseUrl);
+      if (newSettings.customModel !== undefined) localStorage.setItem('lifeos_custom_model', newSettings.customModel);
+
+      // إذا تغيرت إعدادات Supabase، نقوم بإعادة المحاولة والمزامنة
+      if (newSettings.supabaseUrl !== undefined || newSettings.supabaseKey !== undefined) {
+        updateGlobalSupabase(updated.supabaseUrl, updated.supabaseKey);
+        get().syncWithSupabase();
+      }
 
       // تمرير المفاتيح لبيئة Electron للحفظ الآمن محلياً
       if (window.electronAPI) {
-        if (newSettings.anthropicApiKey !== undefined) window.electronAPI.saveSetting('anthropicKey', newSettings.anthropicApiKey);
-        if (newSettings.openaiApiKey !== undefined) window.electronAPI.saveSetting('openaiKey', newSettings.openaiApiKey);
-        if (newSettings.googleApiKey !== undefined) window.electronAPI.saveSetting('googleKey', newSettings.googleApiKey);
-        if (newSettings.ollamaBaseUrl !== undefined) window.electronAPI.saveSetting('ollamaUrl', newSettings.ollamaBaseUrl);
+        window.electronAPI.saveSetting('activeAiProvider', updated.activeAiProvider);
+        window.electronAPI.saveSetting('settingsObject', JSON.stringify(updated));
       }
     },
 
     // 8. جلب الإعدادات المخزنة في Electron عند بدء التشغيل
     loadSettingsFromElectron: async () => {
       if (window.electronAPI) {
-        const anthropic = await window.electronAPI.getSetting('anthropicKey');
-        const openai = await window.electronAPI.getSetting('openaiKey');
-        const google = await window.electronAPI.getSetting('googleKey');
-        const ollama = await window.electronAPI.getSetting('ollamaUrl');
-
-        set(state => {
-          const updated = {
-            ...state.settings,
-            anthropicApiKey: anthropic || state.settings.anthropicApiKey,
-            openaiApiKey: openai || state.settings.openaiApiKey,
-            googleApiKey: google || state.settings.googleApiKey,
-            ollamaBaseUrl: ollama || state.settings.ollamaBaseUrl
-          };
-          
-          return { settings: updated };
-        });
+        const storedStr = await window.electronAPI.getSetting('settingsObject');
+        if (storedStr) {
+          try {
+            const parsed = JSON.parse(storedStr);
+            set(state => ({ settings: { ...state.settings, ...parsed } }));
+            
+            // تهيئة supabase بالمسترجع
+            if (parsed.supabaseUrl && parsed.supabaseKey) {
+              updateGlobalSupabase(parsed.supabaseUrl, parsed.supabaseKey);
+              get().syncWithSupabase();
+            }
+          } catch (e) {
+            console.error("فشل استرجاع كائن الإعدادات من Electron:", e);
+          }
+        } else {
+          // تهيئة Supabase بالقيم المحلية إذا لم يكن مسجلاً في Electron
+          const { supabaseUrl, supabaseKey } = get().settings;
+          if (supabaseUrl && supabaseKey) {
+            updateGlobalSupabase(supabaseUrl, supabaseKey);
+            get().syncWithSupabase();
+          }
+        }
       }
     }
   };
