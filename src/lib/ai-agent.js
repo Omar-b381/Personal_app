@@ -249,7 +249,8 @@ ${contextSnapshot}`;
     provider,
     apiKey,
     model,
-    baseUrl
+    baseUrl,
+    contextSnapshot
   );
 
   return response;

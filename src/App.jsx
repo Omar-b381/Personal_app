@@ -7,6 +7,9 @@ import Brand from './components/Brand';
 import Habits from './components/Habits';
 import CRM from './components/CRM';
 import AIChat from './components/AIChat';
+import DataScienceHub from './components/DataScienceHub';
+import HalalInvestment from './components/HalalInvestment';
+import PdfAnalyzer from './components/PdfAnalyzer';
 import { 
   LayoutDashboard, 
   CheckSquare, 
@@ -19,7 +22,11 @@ import {
   Menu,
   X,
   Sparkles,
-  Calendar
+  Calendar,
+  Briefcase,
+  ShieldCheck,
+  FileText,
+  Bell
 } from 'lucide-react';
 
 function App() {
@@ -29,9 +36,35 @@ function App() {
   const settings = useLifeStore(state => state.settings);
   const updateSettings = useLifeStore(state => state.updateSettings);
 
-  // تحميل الإعدادات من Electron عند البدء
+  // V2: التنبيهات الذكية
+  const notifications = useLifeStore(state => state.notifications);
+  const addNotification = useLifeStore(state => state.addNotification);
+  const markAllNotificationsRead = useLifeStore(state => state.markAllNotificationsRead);
+  const clearNotifications = useLifeStore(state => state.clearNotifications);
+  const [showNotifications, setShowNotifications] = useState(false);
+
+  // تحميل الإعدادات من Electron عند البدء وبناء التنبيهات الأولية
   useEffect(() => {
     loadSettingsFromElectron();
+    
+    // إدراج بعض التنبيهات التجريبية الذكية عند أول تشغيل لـ V2
+    if (notifications.length === 0) {
+      addNotification({
+        title: 'تنبيه إنتاجية عاجل ⚡',
+        message: 'مهمة عاجلة وهامة معلقة اليوم تستحق بدء جلسة بومودورو الآن.',
+        priority: 'CRITICAL'
+      });
+      addNotification({
+        title: 'تذكير عادة يومية 🔥',
+        message: 'سلسلة التزام عادة القراءة بلغت 5 أيام! لا تكسر السلسلة الليلة.',
+        priority: 'HIGH'
+      });
+      addNotification({
+        title: 'تنبيه مالي 💸',
+        message: 'وصلت لـ80% من ميزانية قطاع المعيشة اليوم.',
+        priority: 'MEDIUM'
+      });
+    }
   }, [loadSettingsFromElectron]);
 
   const [dateStr, setDateStr] = useState('');
@@ -56,8 +89,11 @@ function App() {
   const menuItems = [
     { id: 'dashboard', name: 'لوحة التحكم', icon: LayoutDashboard, color: '#1B4FE4' },
     { id: 'tasks', name: 'المهام والتركيز', icon: CheckSquare, color: '#6366F1' },
+    { id: 'ds-hub', name: 'مسار علم البيانات', icon: Briefcase, color: '#3B82F6' },
     { id: 'finance', name: 'المالية والميزانية', icon: Wallet, color: '#10B981' },
+    { id: 'halal-invest', name: 'الاستثمار الحلال', icon: ShieldCheck, color: '#10B981' },
     { id: 'brand', name: 'البراند والتسويق', icon: Target, color: '#F59E0B' },
+    { id: 'pdf-analyze', name: 'تحليل العقود و PDF', icon: FileText, color: '#8B5CF6' },
     { id: 'habits', name: 'العادات والنمو', icon: Activity, color: '#EF4444' },
     { id: 'crm', name: 'شبكة العلاقات', icon: Users, color: '#8B5CF6' },
     { id: 'ai-chat', name: 'محادثة وفاء', icon: MessageSquare, color: '#EC4899' },
@@ -170,6 +206,55 @@ function App() {
           </div>
 
           <div className="flex items-center gap-4">
+            {/* V2: زر إطلاق الويدجت */}
+            <button 
+              onClick={() => window.electronAPI && window.electronAPI.openWidget()}
+              className="text-xs font-bold bg-white/5 border border-white/10 hover:border-accent p-2.5 rounded-xl text-gray-300 hover:text-white flex items-center gap-1.5 transition-all"
+            >
+              🖥️ فتح الويدجت المصغر
+            </button>
+
+            {/* V2: جرس التنبيهات الذكية */}
+            <div className="relative">
+              <button 
+                onClick={() => {
+                  setShowNotifications(!showNotifications);
+                  markAllNotificationsRead();
+                }}
+                className="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-gray-300 hover:text-white relative transition-all"
+              >
+                <Bell className="h-4.5 w-4.5" />
+                {notifications.some(n => !n.read) && (
+                  <span className="absolute top-1 right-1 block h-2.5 w-2.5 rounded-full bg-brandRed ring-2 ring-background"></span>
+                )}
+              </button>
+              
+              {showNotifications && (
+                <div className="absolute left-0 mt-3 w-80 bg-surface border border-white/10 rounded-2xl shadow-2xl p-4 space-y-3 z-30 animate-slideUp">
+                  <div className="flex justify-between items-center pb-2 border-b border-white/5">
+                    <span className="text-xs font-bold text-white font-cairo">مركز التنبيهات الذكية V2</span>
+                    <button onClick={clearNotifications} className="text-[10px] text-brandRed hover:underline">مسح الكل</button>
+                  </div>
+                  <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    {notifications.map(n => (
+                      <div key={n.id} className="p-3 rounded-xl bg-white/5 text-right text-xs border border-white/5 space-y-1">
+                        <div className="flex justify-between items-center">
+                          <span className={`font-bold ${
+                            n.priority === 'CRITICAL' ? 'text-brandRed' : n.priority === 'HIGH' ? 'text-brandGold' : 'text-brandSky'
+                          }`}>{n.title}</span>
+                          <span className="text-[9px] text-gray-500 font-mono">{n.time}</span>
+                        </div>
+                        <p className="text-gray-300 leading-normal">{n.message}</p>
+                      </div>
+                    ))}
+                    {notifications.length === 0 && (
+                      <p className="text-center py-6 text-gray-500">لا توجد تنبيهات جديدة.</p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* الترحيب بالمستخدم */}
             <div className="text-left font-tajawal">
               <span className="text-xs text-gray-400">مرحباً بك،</span>
@@ -187,8 +272,11 @@ function App() {
         <div className="flex-1 overflow-y-auto p-8 relative">
           {activeTab === 'dashboard' && <Dashboard setActiveTab={setActiveTab} />}
           {activeTab === 'tasks' && <Tasks />}
+          {activeTab === 'ds-hub' && <DataScienceHub />}
           {activeTab === 'finance' && <Finance />}
+          {activeTab === 'halal-invest' && <HalalInvestment />}
           {activeTab === 'brand' && <Brand />}
+          {activeTab === 'pdf-analyze' && <PdfAnalyzer />}
           {activeTab === 'habits' && <Habits />}
           {activeTab === 'crm' && <CRM />}
           {activeTab === 'ai-chat' && <AIChat />}

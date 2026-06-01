@@ -44,6 +44,8 @@ export const useLifeStore = create((set, get) => {
       platforms: []
     }),
     contentItems: getLocalData('content_items', []),
+    stocks: getLocalData('stocks', []),
+    notifications: getLocalData('notifications', []),
     
     // إعدادات التطبيق والمفاتيح الحساسة
     settings: {
@@ -440,6 +442,51 @@ export const useLifeStore = create((set, get) => {
           }
         }
       }
+    },
+
+    // V2: عمليات الأسهم والتنبيهات الذكية
+    addStock: async (stock) => {
+      const newStock = { id: crypto.randomUUID(), ...stock, created_at: new Date().toISOString() };
+      const newStocks = [...get().stocks, newStock];
+      set({ stocks: newStocks });
+      saveLocalData('stocks', newStocks);
+      
+      if (supabase) {
+        try {
+          await supabase.from('stocks').insert(newStock);
+        } catch (e) {}
+      }
+    },
+    deleteStock: async (id) => {
+      const newStocks = get().stocks.filter(s => s.id !== id);
+      set({ stocks: newStocks });
+      saveLocalData('stocks', newStocks);
+      
+      if (supabase) {
+        try {
+          await supabase.from('stocks').delete().eq('id', id);
+        } catch (e) {}
+      }
+    },
+    addNotification: (notification) => {
+      const newNotif = { 
+        id: crypto.randomUUID(), 
+        ...notification, 
+        time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }), 
+        read: false 
+      };
+      const newNotifs = [newNotif, ...get().notifications];
+      set({ notifications: newNotifs });
+      saveLocalData('notifications', newNotifs);
+    },
+    markAllNotificationsRead: () => {
+      const updated = get().notifications.map(n => ({ ...n, read: true }));
+      set({ notifications: updated });
+      saveLocalData('notifications', updated);
+    },
+    clearNotifications: () => {
+      set({ notifications: [] });
+      saveLocalData('notifications', []);
     }
   };
 });

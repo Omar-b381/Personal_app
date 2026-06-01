@@ -1,9 +1,11 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const pdfParse = require('pdf-parse');
 const { handleAIRequest } = require('./ai-providers/router');
 
 let mainWindow;
+let widgetWindow = null;
 const settingsPath = path.join(app.getPath('userData'), 'settings.json');
 
 // نظام تخزين محلي بسيط وبديل آمن لـ electron-store يتجنب مشاكل التجميع للمكتبات الثنائية
@@ -78,9 +80,9 @@ app.whenReady().then(() => {
   });
 
   // معالجة طلبات الذكاء الاصطناعي من الواجهة الأمامية
-  ipcMain.handle('ai:request', async (event, { task, prompt, provider, apiKey, model, baseUrl }) => {
+  ipcMain.handle('ai:request', async (event, { task, prompt, provider, apiKey, model, baseUrl, context }) => {
     try {
-      return await handleAIRequest({ task, prompt, provider, apiKey, model, baseUrl });
+      return await handleAIRequest({ task, prompt, provider, apiKey, model, baseUrl, context });
     } catch (error) {
       console.error("خطأ في معالجة طلب الذكاء الاصطناعي:", error);
       throw new Error(error.message);
@@ -90,6 +92,74 @@ app.whenReady().then(() => {
   // معالجة فتح الروابط الخارجية في المتصفح الافتراضي للمستخدم
   ipcMain.handle('external:open', (event, { url }) => {
     shell.openExternal(url);
+    return true;
+  });
+
+  // V2: معالجة اختيار وقراءة ملفات PDF
+  ipcMain.handle('dialog:openFile', async () => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      properties: ['openFile'],
+      filters: [{ name: 'PDF Documents', extensions: ['pdf'] }]
+    });
+    if (result.canceled || result.filePaths.length === 0) {
+      return null;
+    }
+    
+    const filePath = result.filePaths[0];
+    try {
+      const dataBuffer = fs.readFileSync(filePath);
+      const data = await pdfParse(dataBuffer);
+      return {
+        fileName: path.basename(filePath),
+        text: data.text,
+        numpages: data.numpages
+      };
+    } catch (error) {
+      throw new Error(`فشل قراءة ملف PDF: ${error.message}`);
+    }
+  });
+
+  // V2: معالجة إطلاق وإغلاق نافذة الويدجت الصغير
+  ipcMain.handle('widget:open', () => {
+    if (widgetWindow) {
+      widgetWindow.focus();
+      return true;
+    }
+    
+    widgetWindow = new BrowserWindow({
+      width: 320,
+      height: 485,
+      resizable: false,
+      frame: false,
+      alwaysOnTop: true,
+      webPreferences: {
+        preload: path.join(__dirname, 'preload.js'),
+        contextIsolation: true,
+        nodeIntegration: false
+      },
+      title: "LifeOS Widget",
+      backgroundColor: '#0F1117'
+    });
+
+    const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
+    if (isDev) {
+      widgetWindow.loadURL('http://localhost:5173/#/widget');
+    } else {
+      widgetWindow.loadURL(`file://${path.join(__dirname, '../dist/index.html')}#/widget`);
+    }
+
+    widgetWindow.on('closed', () => {
+      widgetWindow = null;
+    });
+    
+    return true;
+  });
+
+  ipcMain.handle('widget:close', () => {
+    if (widgetWindow) {
+      widgetWindow.close();
+      widgetWindow = null;
+    }
     return true;
   });
 
