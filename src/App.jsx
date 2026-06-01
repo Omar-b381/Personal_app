@@ -7,7 +7,7 @@ import Brand from './components/Brand';
 import Habits from './components/Habits';
 import CRM from './components/CRM';
 import AIChat from './components/AIChat';
-import DataScienceHub from './components/DataScienceHub';
+import RoadmapHub from './components/RoadmapHub';
 import HalalInvestment from './components/HalalInvestment';
 import PdfAnalyzer from './components/PdfAnalyzer';
 import { 
@@ -89,7 +89,7 @@ function App() {
   const menuItems = [
     { id: 'dashboard', name: 'لوحة التحكم', icon: LayoutDashboard, color: '#1B4FE4' },
     { id: 'tasks', name: 'المهام والتركيز', icon: CheckSquare, color: '#6366F1' },
-    { id: 'ds-hub', name: 'مسار علم البيانات', icon: Briefcase, color: '#3B82F6' },
+    { id: 'ds-hub', name: 'خرائط الطرق المهنية', icon: Briefcase, color: '#3B82F6' },
     { id: 'finance', name: 'المالية والميزانية', icon: Wallet, color: '#10B981' },
     { id: 'halal-invest', name: 'الاستثمار الحلال', icon: ShieldCheck, color: '#10B981' },
     { id: 'brand', name: 'البراند والتسويق', icon: Target, color: '#F59E0B' },
@@ -272,7 +272,7 @@ function App() {
         <div className="flex-1 overflow-y-auto p-8 relative">
           {activeTab === 'dashboard' && <Dashboard setActiveTab={setActiveTab} />}
           {activeTab === 'tasks' && <Tasks />}
-          {activeTab === 'ds-hub' && <DataScienceHub />}
+          {activeTab === 'ds-hub' && <RoadmapHub />}
           {activeTab === 'finance' && <Finance />}
           {activeTab === 'halal-invest' && <HalalInvestment />}
           {activeTab === 'brand' && <Brand />}

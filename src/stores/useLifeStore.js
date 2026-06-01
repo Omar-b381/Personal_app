@@ -46,6 +46,7 @@ export const useLifeStore = create((set, get) => {
     contentItems: getLocalData('content_items', []),
     stocks: getLocalData('stocks', []),
     notifications: getLocalData('notifications', []),
+    customRoadmap: getLocalData('custom_roadmap', null),
     
     // إعدادات التطبيق والمفاتيح الحساسة
     settings: {
@@ -487,6 +488,10 @@ export const useLifeStore = create((set, get) => {
     clearNotifications: () => {
       set({ notifications: [] });
       saveLocalData('notifications', []);
+    },
+    saveCustomRoadmap: (roadmap) => {
+      set({ customRoadmap: roadmap });
+      saveLocalData('custom_roadmap', roadmap);
     }
   };
 });
