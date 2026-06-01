@@ -112,8 +112,107 @@ function RoadmapHub() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  // كاتب العروض الذكي
+  const [proposalTitle, setProposalTitle] = useState('');
+  const [proposalDesc, setProposalDesc] = useState('');
+  const [proposalBudget, setProposalBudget] = useState('');
+  const [proposalPlatform, setProposalPlatform] = useState('mostaql');
+  const [proposalOutput, setProposalOutput] = useState('');
+  const [proposalLoading, setProposalLoading] = useState(false);
+  const [proposalError, setProposalError] = useState(null);
+  const [copied, setCopied] = useState(false);
+
   // استخدام الخارطة المخصصة أو الافتراضية
   const currentRoadmap = customRoadmap || DEFAULT_ROADMAP;
+
+  const handleWriteProposal = async (e) => {
+    e.preventDefault();
+    if (!proposalTitle.trim() || !proposalDesc.trim()) return;
+
+    const activeProvider = settings.activeAiProvider;
+    const apiKey = activeProvider === 'anthropic' ? settings.anthropicApiKey 
+                 : activeProvider === 'openai' ? settings.openaiApiKey 
+                 : activeProvider === 'google' ? settings.googleApiKey 
+                 : activeProvider === 'custom' ? settings.customApiKey : 'local';
+
+    if (activeProvider !== 'ollama' && !apiKey) {
+      setProposalError(`تنبيه: يرجى إدخال مفتاح الـ API الخاص بـ ${activeProvider} في الإعدادات أولاً لتتمكن من كتابة العرض.`);
+      return;
+    }
+
+    setProposalLoading(true);
+    setProposalError(null);
+    setProposalOutput('');
+    setCopied(false);
+
+    const modelName = activeProvider === 'anthropic' ? settings.anthropicModel 
+                    : activeProvider === 'openai' ? settings.openaiModel 
+                    : activeProvider === 'google' ? settings.googleModel 
+                    : activeProvider === 'ollama' ? settings.ollamaModel : settings.customModel;
+
+    const baseUrl = activeProvider === 'anthropic' ? settings.anthropicBaseUrl 
+                  : activeProvider === 'openai' ? settings.openaiBaseUrl 
+                  : activeProvider === 'google' ? settings.googleBaseUrl 
+                  : activeProvider === 'ollama' ? settings.ollamaBaseUrl : settings.customBaseUrl;
+
+    const platformNames = {
+      mostaql: 'مستقل (Mostaql) - باللغة العربية مع التركيز على المنهجية المهنية وتوزيع المهام بدقة وسعر مناسب',
+      khamsat: 'خمسات (Khamsat) - باللغة العربية للخدمات المصغرة مع تحديد مخرجات دقيقة تناسب سعر الخدمة المحدد وبشكل مباشر جداً دون إطالة',
+      upwork: 'Upwork - باللغة الإنجليزية، بأسلوب احترافي وعالمي، مع Hook قوي في البداية والتركيز على حل المشكلة وطرح أسئلة ذكية لفتح المحادثة',
+      custom: 'منصة مخصصة - صياغة العرض بلغة مناسبة لنص ووصف المشروع'
+    };
+
+    const systemPrompt = `أنت "زياد" — مستشار العمل الحر والخبير في كتابة العروض التقديمية (Proposals) المقنعة للعملاء على منصات العمل الحر المختلفة.
+مهمتك هي كتابة عرض مقنع جداً واحترافي بناءً على معلومات المشروع المقدمة من المستخدم:
+- اسم المشروع: "${proposalTitle}"
+- ميزانية المشروع المقترحة: "${proposalBudget || 'غير محددة'}"
+- المنصة المستهدفة: "${platformNames[proposalPlatform]}"
+- وصف المشروع ومتطلباته:
+"${proposalDesc}"
+
+تعليمات كتابة العرض بدقة:
+1. ابدأ العرض فوراً بحل المشكلة أو إظهار فهمك الدقيق للاحتياج (تجنب التحيات الطويلة والتقليدية مثل "مرحباً، أنا فلان وأستطيع عمل هذا").
+2. فكك المشكلة واقترح خطة عمل واضحة وسريعة من 3 خطوات مثلاً توضح كيف ستنجز العمل.
+3. اطرح سؤالاً ذكياً واحداً على الأقل في نهاية العرض لدفع العميل للرد وفتح نقاش معك.
+4. حافظ على نبرة واثقة، مهنية، وأمينة.
+5. لغة العرض: إذا كانت المنصة Upwork، اكتب العرض باللغة الإنجليزية بالكامل. أما إذا كانت مستقل أو خمسات أو أي منصة عربية، فاكتب العرض باللغة العربية الفصيحة المناسبة.
+يرجى إرجاع نص العرض النهائي المقترح فقط دون أي تعليقات جانبية أو مقدمات خارج نص العرض.`;
+
+    try {
+      if (!window.electronAPI) {
+        throw new Error("بيئة Electron غير متاحة للاتصال بالذكاء الاصطناعي.");
+      }
+
+      const response = await window.electronAPI.sendAIRequest(
+        'write_proposal',
+        systemPrompt,
+        activeProvider,
+        apiKey,
+        modelName,
+        baseUrl,
+        ''
+      );
+
+      setProposalOutput(response);
+      addNotification({
+        title: 'عرض مشروع جديد جاهز 📝',
+        message: `تمت صياغة العرض لـ: ${proposalTitle} بنجاح.`,
+        priority: 'MEDIUM'
+      });
+    } catch (err) {
+      console.error(err);
+      setProposalError(`حدث خطأ أثناء صياغة العرض: ${err.message}`);
+    } finally {
+      setProposalLoading(false);
+    }
+  };
+
+  const handleCopyProposal = () => {
+    if (!proposalOutput) return;
+    navigator.clipboard.writeText(proposalOutput);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const handleGenerate = async (e) => {
     e.preventDefault();
@@ -447,6 +546,129 @@ function RoadmapHub() {
           </div>
         </div>
       )}
+
+      {/* كاتب العروض الذكي */}
+      <div className="glass-panel p-6 rounded-3xl space-y-6">
+        <div className="flex items-center gap-2 border-b border-white/5 pb-4">
+          <Sparkles className="h-5 w-5 text-accent animate-pulse" />
+          <div>
+            <h3 className="text-base font-bold font-cairo text-white">📝 كاتب العروض الذكي للمشاريع (Proposal Writer)</h3>
+            <p className="text-xs text-gray-400 mt-1">اكتب عروضاً مخصصة ومقنعة للمشاريع على منصات العمل الحر المختلفة بضغطة زر واحدة.</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* نموذج المدخلات */}
+          <form onSubmit={handleWriteProposal} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-gray-400 mb-2">اسم المشروع</label>
+                <input 
+                  type="text" 
+                  value={proposalTitle}
+                  onChange={(e) => setProposalTitle(e.target.value)}
+                  disabled={proposalLoading}
+                  className="w-full glass-input p-3 rounded-xl text-xs text-white"
+                  placeholder="مثال: بناء متجر سلات شبيوفاي"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-400 mb-2">الميزانية المقترحة أو المحددة</label>
+                <input 
+                  type="text" 
+                  value={proposalBudget}
+                  onChange={(e) => setProposalBudget(e.target.value)}
+                  disabled={proposalLoading}
+                  className="w-full glass-input p-3 rounded-xl text-xs text-white font-mono"
+                  placeholder="مثال: 200$ - 300$"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-gray-400 mb-2">المنصة المستهدفة</label>
+              <select 
+                value={proposalPlatform}
+                onChange={(e) => setProposalPlatform(e.target.value)}
+                disabled={proposalLoading}
+                className="w-full glass-input p-3 rounded-xl text-xs text-white"
+              >
+                <option value="mostaql">مستقل (العربية - تفصيل مهني)</option>
+                <option value="khamsat">خمسات (العربية - خدمات مصغرة ومحددة)</option>
+                <option value="upwork">Upwork (الإنجليزية - Hook قوي وأسئلة نقاش)</option>
+                <option value="custom">منصة أخرى (نبرة عامة ومخصصة)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-gray-400 mb-2">وصف المشروع ومتطلبات العميل</label>
+              <textarea 
+                value={proposalDesc}
+                onChange={(e) => setProposalDesc(e.target.value)}
+                disabled={proposalLoading}
+                className="w-full glass-input p-3 rounded-xl text-xs text-white h-32 resize-none"
+                placeholder="انسخ متطلبات المشروع كما كتبها العميل هنا بالكامل لكي يقوم زياد بتحليلها وصياغة الرد المناسب عليها..."
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={proposalLoading || !proposalTitle.trim() || !proposalDesc.trim()}
+              className="w-full bg-gradient-to-r from-accent to-primary hover:opacity-90 disabled:opacity-50 text-white font-bold p-3.5 rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-accent/20 transition-all font-cairo"
+            >
+              {proposalLoading ? (
+                <>
+                  <div className="h-4.5 w-4.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  جاري صياغة العرض بالذكاء الاصطناعي...
+                </>
+              ) : (
+                <>صياغة العرض الاحترافي 📝</>
+              )}
+            </button>
+
+            {proposalError && (
+              <div className="p-4 rounded-xl bg-brandRed/10 border border-brandRed/20 text-brandRed text-xs flex items-start gap-2 animate-fadeIn">
+                <AlertCircle className="h-4.5 w-4.5 flex-shrink-0 mt-0.5" />
+                <p className="leading-relaxed">{proposalError}</p>
+              </div>
+            )}
+          </form>
+
+          {/* مخرجات العرض */}
+          <div className="flex flex-col h-full space-y-3">
+            <div className="flex justify-between items-center">
+              <span className="text-xs font-bold text-gray-400">العرض المقترح المولّد:</span>
+              {proposalOutput && (
+                <button
+                  onClick={handleCopyProposal}
+                  className={`text-[11px] font-bold border p-2 rounded-xl transition-all flex items-center gap-1.5 ${
+                    copied 
+                      ? 'bg-brandGreen/10 border-brandGreen/30 text-brandGreen' 
+                      : 'bg-white/5 border-white/10 hover:border-accent text-gray-300 hover:text-white'
+                  }`}
+                >
+                  {copied ? '✓ تم النسخ!' : '📋 نسخ العرض'}
+                </button>
+              )}
+            </div>
+
+            <div className="flex-1 min-h-[300px] bg-black/35 rounded-2xl border border-white/5 p-5 relative overflow-y-auto">
+              {proposalOutput ? (
+                <pre className="text-xs leading-relaxed text-gray-200 whitespace-pre-wrap font-tajawal text-right">
+                  {proposalOutput}
+                </pre>
+              ) : (
+                <div className="absolute inset-0 flex flex-col justify-center items-center text-center p-6 text-gray-500 space-y-2">
+                  <BookOpen className="h-8 w-8 text-gray-600 animate-pulse" />
+                  <p className="text-xs">املأ بيانات المشروع على اليمين ثم اضغط "صياغة العرض" لترى النتيجة هنا.</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

@@ -25,8 +25,8 @@ async function handleAIRequest({ task, prompt, provider, apiKey, model, baseUrl,
     customModel: provider === 'custom' ? model : ''
   };
 
-  // V2: إذا كانت المهمة هي توليد خارطة طريق، نتصل بالوكيل زياد مباشرة لضمان الحصول على رد JSON نظيف
-  if (task === 'generate_roadmap') {
+  // V2: إذا كانت المهمة هي توليد خارطة طريق أو كتابة عرض مشروع، نتصل بالوكيل زياد مباشرة لضمان الحصول على رد مخصص ونظيف
+  if (task === 'generate_roadmap' || task === 'write_proposal') {
     const { executeAgentCall } = require('./multi-agent-crew');
     return await executeAgentCall('ziad', prompt, settings);
   }
