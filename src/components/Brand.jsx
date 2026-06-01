@@ -41,6 +41,41 @@ function Brand() {
   const [manualPillar, setManualPillar] = useState('');
   const [manualSchedule, setManualSchedule] = useState('');
 
+  // حقول تعديل وعرض المسودة (Modal)
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [modalTitle, setModalTitle] = useState('');
+  const [modalText, setModalText] = useState('');
+  const [modalPlatform, setModalPlatform] = useState('LinkedIn');
+  const [modalSchedule, setModalSchedule] = useState('');
+  const [modalCopied, setModalCopied] = useState(false);
+
+  const handleOpenItemForEdit = (item) => {
+    setSelectedItem(item);
+    setModalTitle(item.title);
+    setModalText(item.content_text);
+    setModalPlatform(item.platform);
+    setModalSchedule(item.scheduled_date ? item.scheduled_date.substring(0, 16) : '');
+    setModalCopied(false);
+  };
+
+  const handleSaveModalItem = (e) => {
+    e.preventDefault();
+    if (!selectedItem) return;
+    updateContentItem(selectedItem.id, {
+      title: modalTitle,
+      content_text: modalText,
+      platform: modalPlatform,
+      scheduled_date: modalSchedule ? new Date(modalSchedule).toISOString() : new Date().toISOString()
+    });
+    setSelectedItem(null);
+    alert('تم تحديث المنشور بنجاح! 💾');
+  };
+
+  const handleCopyText = (text) => {
+    navigator.clipboard.writeText(text);
+    alert('تم نسخ نص المنشور بنجاح! 📋');
+  };
+
   const handleSaveProfile = () => {
     updateBrandProfile({
       name: profileName,
@@ -367,18 +402,33 @@ function Brand() {
                   {item.scheduled_date ? new Date(item.scheduled_date).toLocaleDateString('ar-EG') : 'غير محدد'}
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex gap-1.5">
+                  <button 
+                    onClick={() => handleCopyText(item.content_text)}
+                    title="نسخ النص كامل"
+                    className="p-1.5 bg-white/5 text-gray-400 hover:text-white rounded-lg transition-all"
+                  >
+                    📋
+                  </button>
+                  <button 
+                    onClick={() => handleOpenItemForEdit(item)}
+                    title="تعديل المنشور"
+                    className="p-1.5 bg-white/5 text-gray-400 hover:text-white rounded-lg transition-all"
+                  >
+                    ✏️
+                  </button>
                   <button 
                     onClick={() => togglePublishStatus(item)}
-                    className={`p-1.5 rounded-lg text-xs ${
-                      item.status === 'published' ? 'bg-brandGreen/10 text-brandGreen' : 'bg-white/5 text-gray-400'
+                    className={`p-1.5 rounded-lg text-[10px] font-bold transition-all ${
+                      item.status === 'published' ? 'bg-brandGreen/10 text-brandGreen' : 'bg-white/5 text-gray-400 hover:text-white'
                     }`}
                   >
-                    {item.status === 'published' ? 'تم النشر ✓' : 'تحديد كمنشور'}
+                    {item.status === 'published' ? 'تم النشر ✓' : 'نشر'}
                   </button>
                   <button 
                     onClick={() => deleteContentItem(item.id)}
-                    className="p-1.5 bg-brandRed/10 text-brandRed hover:bg-brandRed/20 rounded-lg"
+                    title="حذف"
+                    className="p-1.5 bg-brandRed/10 text-brandRed hover:bg-brandRed/20 rounded-lg transition-all"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -394,6 +444,105 @@ function Brand() {
         </div>
       </div>
 
+      {/* نافذة تعديل وعرض المنشور المنبثقة (Edit Modal) */}
+      {selectedItem && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
+          <div className="glass-panel max-w-2xl w-full p-6 rounded-3xl space-y-6 border border-white/10 shadow-2xl relative text-right">
+            <div className="flex justify-between items-center border-b border-white/5 pb-3">
+              <h3 className="text-base font-bold font-cairo text-white">📝 عرض وتعديل المنشور</h3>
+              <button 
+                onClick={() => setSelectedItem(null)}
+                className="text-gray-400 hover:text-white text-lg font-bold"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveModalItem} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-400 mb-1.5">العنوان / الفكرة</label>
+                  <input 
+                    type="text" 
+                    required 
+                    value={modalTitle} 
+                    onChange={(e) => setModalTitle(e.target.value)} 
+                    className="w-full glass-input p-2.5 rounded-xl text-xs text-white" 
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-400 mb-1.5">المنصة</label>
+                  <select 
+                    value={modalPlatform} 
+                    onChange={(e) => setModalPlatform(e.target.value)} 
+                    className="w-full glass-input p-2.5 rounded-xl text-xs text-white"
+                  >
+                    <option value="LinkedIn">LinkedIn</option>
+                    <option value="Twitter/X">Twitter/X</option>
+                    <option value="Instagram">Instagram</option>
+                    <option value="Shorts">Shorts/Reels</option>
+                  </select>
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold text-gray-400 mb-1.5">تاريخ الجدولة</label>
+                  <input 
+                    type="datetime-local" 
+                    value={modalSchedule} 
+                    onChange={(e) => setModalSchedule(e.target.value)} 
+                    className="w-full glass-input p-2.5 rounded-xl text-xs text-white font-mono" 
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-400 mb-1.5">محتوى المنشور بالكامل</label>
+                <textarea 
+                  rows="10" 
+                  required 
+                  value={modalText} 
+                  onChange={(e) => setModalText(e.target.value)} 
+                  className="w-full glass-input p-3 rounded-xl text-xs text-white font-tajawal leading-relaxed resize-none focus:outline-none" 
+                  placeholder="محتوى المنشور..."
+                />
+              </div>
+
+              <div className="flex justify-between items-center pt-2 border-t border-white/5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(modalText);
+                    setModalCopied(true);
+                    setTimeout(() => setModalCopied(false), 2000);
+                  }}
+                  className={`px-4 py-2 rounded-xl border transition-all ${
+                    modalCopied 
+                      ? 'bg-brandGreen/10 border-brandGreen/30 text-brandGreen' 
+                      : 'bg-white/5 border-white/10 hover:border-accent text-gray-300 hover:text-white'
+                  }`}
+                >
+                  {modalCopied ? '✓ تم النسخ!' : '📋 نسخ النص كاملاً'}
+                </button>
+
+                <div className="flex gap-2">
+                  <button 
+                    type="button" 
+                    onClick={() => setSelectedItem(null)} 
+                    className="text-gray-400 px-4 py-2 hover:text-white"
+                  >
+                    إلغاء
+                  </button>
+                  <button 
+                    type="submit" 
+                    className="btn-accent px-6 py-2 rounded-xl text-white font-bold shadow-lg shadow-accent/20"
+                  >
+                    حفظ التعديلات 💾
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
