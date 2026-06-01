@@ -108,6 +108,8 @@ export const useLifeStore = create((set, get) => {
         const { data: contacts } = await client.from('contacts').select('*').order('created_at', { ascending: false });
         // 7. تقويم المحتوى
         const { data: contentItems } = await client.from('content_items').select('*').order('created_at', { ascending: false });
+        // 8. المحفظة الاستثمارية للأسهم
+        const { data: stocks } = await client.from('stocks').select('*').order('created_at', { ascending: false });
 
         set({
           brandProfile: profile || get().brandProfile,
@@ -116,7 +118,8 @@ export const useLifeStore = create((set, get) => {
           habits: habits || [],
           habitLogs: habitLogs || [],
           contacts: contacts || [],
-          contentItems: contentItems || []
+          contentItems: contentItems || [],
+          stocks: stocks || []
         });
 
         // حفظ البيانات المسترجعة محلياً للاستخدام عند انقطاع الاتصال
@@ -127,6 +130,7 @@ export const useLifeStore = create((set, get) => {
         saveLocalData('habit_logs', habitLogs || []);
         saveLocalData('contacts', contacts || []);
         saveLocalData('content_items', contentItems || []);
+        saveLocalData('stocks', stocks || []);
 
         return true;
       } catch (error) {

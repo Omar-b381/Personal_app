@@ -109,3 +109,14 @@ CREATE TABLE IF NOT EXISTS contacts (
   tags JSONB DEFAULT '[]'::jsonb,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- 9. جدول المحفظة الاستثمارية للأسهم
+CREATE TABLE IF NOT EXISTS stocks (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  symbol TEXT NOT NULL,
+  company TEXT,
+  shares DECIMAL NOT NULL,
+  price DECIMAL NOT NULL,
+  status TEXT DEFAULT 'pure',        -- 'pure', 'mixed', 'haram'
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
