@@ -92,46 +92,57 @@ export const useLifeStore = create((set, get) => {
       if (!client) return false;
 
       try {
-        console.log("جاري مزامنة وجلب البيانات من Supabase...");
+        console.log("جاري رفع ومزامنة البيانات المحلية إلى Supabase (مزامنة اتجاه واحد)...");
         
-        // 1. ملف المستخدم
-        const { data: profile } = await client.from('user_profile').select('*').eq('id', USER_PROFILE_ID).maybeSingle();
+        // 1. ملف المستخدم والبراند
+        const brandProfile = get().brandProfile;
+        if (brandProfile) {
+          await client.from('user_profile').upsert(brandProfile);
+        }
+
         // 2. المهام
-        const { data: tasks } = await client.from('tasks').select('*').order('created_at', { ascending: true });
+        const tasks = get().tasks;
+        if (tasks.length > 0) {
+          await client.from('tasks').upsert(tasks);
+        }
+
         // 3. المعاملات المالية
-        const { data: transactions } = await client.from('transactions').select('*').order('date', { ascending: false });
+        const transactions = get().transactions;
+        if (transactions.length > 0) {
+          await client.from('transactions').upsert(transactions);
+        }
+
         // 4. العادات
-        const { data: habits } = await client.from('habits').select('*').order('created_at', { ascending: true });
+        const habits = get().habits;
+        if (habits.length > 0) {
+          await client.from('habits').upsert(habits);
+        }
+
         // 5. سجل العادات
-        const { data: habitLogs } = await client.from('habit_logs').select('*').order('date', { ascending: false });
+        const habitLogs = get().habitLogs;
+        if (habitLogs.length > 0) {
+          await client.from('habit_logs').upsert(habitLogs);
+        }
+
         // 6. جهات الاتصال
-        const { data: contacts } = await client.from('contacts').select('*').order('created_at', { ascending: false });
+        const contacts = get().contacts;
+        if (contacts.length > 0) {
+          await client.from('contacts').upsert(contacts);
+        }
+
         // 7. تقويم المحتوى
-        const { data: contentItems } = await client.from('content_items').select('*').order('created_at', { ascending: false });
+        const contentItems = get().contentItems;
+        if (contentItems.length > 0) {
+          await client.from('content_items').upsert(contentItems);
+        }
+
         // 8. المحفظة الاستثمارية للأسهم
-        const { data: stocks } = await client.from('stocks').select('*').order('created_at', { ascending: false });
+        const stocks = get().stocks;
+        if (stocks.length > 0) {
+          await client.from('stocks').upsert(stocks);
+        }
 
-        set({
-          brandProfile: profile || get().brandProfile,
-          tasks: tasks || [],
-          transactions: transactions || [],
-          habits: habits || [],
-          habitLogs: habitLogs || [],
-          contacts: contacts || [],
-          contentItems: contentItems || [],
-          stocks: stocks || []
-        });
-
-        // حفظ البيانات المسترجعة محلياً للاستخدام عند انقطاع الاتصال
-        saveLocalData('brand_profile', profile || get().brandProfile);
-        saveLocalData('tasks', tasks || []);
-        saveLocalData('transactions', transactions || []);
-        saveLocalData('habits', habits || []);
-        saveLocalData('habit_logs', habitLogs || []);
-        saveLocalData('contacts', contacts || []);
-        saveLocalData('content_items', contentItems || []);
-        saveLocalData('stocks', stocks || []);
-
+        console.log("تم رفع ومزامنة جميع البيانات المحلية بنجاح!");
         return true;
       } catch (error) {
         console.error("خطأ أثناء مزامنة Supabase:", error);

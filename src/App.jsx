@@ -451,11 +451,11 @@ function App() {
                     type="button" 
                     onClick={async () => {
                       const success = await useLifeStore.getState().syncWithSupabase();
-                      alert(success ? '✓ تمت المزامنة وجلب كافة البيانات بنجاح!' : '× فشل الاتصال بقاعدة البيانات. تحقق من صحة المفاتيح.');
+                      alert(success ? '✓ تم رفع ومزامنة كافة البيانات المحلية بنجاح! 📤' : '× فشلت المزامنة. تحقق من صحة المفاتيح وتهيئة الجداول.');
                     }}
                     className="text-xs font-bold bg-brandGreen text-white px-5 py-3 rounded-xl hover:opacity-90 shadow-lg shadow-brandGreen/20"
                   >
-                    مزامنة وتنزيل البيانات الحالية من الجداول 🔄
+                    رفع ومزامنة البيانات المحلية إلى السحاب 📤
                   </button>
                 )}
               </div>
