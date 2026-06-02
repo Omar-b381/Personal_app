@@ -47,6 +47,8 @@ export const useLifeStore = create((set, get) => {
     stocks: getLocalData('stocks', []),
     notifications: getLocalData('notifications', []),
     customRoadmap: getLocalData('custom_roadmap', null),
+    invoices: getLocalData('invoices', []),
+    workSessions: getLocalData('work_sessions', []),
     
     // إعدادات التطبيق والمفاتيح الحساسة
     settings: {
@@ -507,6 +509,33 @@ export const useLifeStore = create((set, get) => {
     saveCustomRoadmap: (roadmap) => {
       set({ customRoadmap: roadmap });
       saveLocalData('custom_roadmap', roadmap);
+    },
+    addInvoice: (invoice) => {
+      const newInvoice = { id: crypto.randomUUID(), ...invoice, created_at: new Date().toISOString() };
+      const newInvoices = [newInvoice, ...get().invoices];
+      set({ invoices: newInvoices });
+      saveLocalData('invoices', newInvoices);
+    },
+    deleteInvoice: (id) => {
+      const newInvoices = get().invoices.filter(inv => inv.id !== id);
+      set({ invoices: newInvoices });
+      saveLocalData('invoices', newInvoices);
+    },
+    updateInvoice: (id, updatedFields) => {
+      const newInvoices = get().invoices.map(inv => inv.id === id ? { ...inv, ...updatedFields } : inv);
+      set({ invoices: newInvoices });
+      saveLocalData('invoices', newInvoices);
+    },
+    addWorkSession: (session) => {
+      const newSession = { id: crypto.randomUUID(), ...session, created_at: new Date().toISOString() };
+      const newSessions = [newSession, ...get().workSessions];
+      set({ workSessions: newSessions });
+      saveLocalData('work_sessions', newSessions);
+    },
+    deleteWorkSession: (id) => {
+      const newSessions = get().workSessions.filter(s => s.id !== id);
+      set({ workSessions: newSessions });
+      saveLocalData('work_sessions', newSessions);
     }
   };
 });

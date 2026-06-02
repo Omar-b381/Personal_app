@@ -12,6 +12,7 @@ import HalalInvestment from './components/HalalInvestment';
 import PdfAnalyzer from './components/PdfAnalyzer';
 import CalendarHub from './components/CalendarHub';
 import CommandPalette from './components/CommandPalette';
+import FreelancerHub from './components/FreelancerHub';
 import { 
   LayoutDashboard, 
   CheckSquare, 
@@ -28,7 +29,8 @@ import {
   Briefcase,
   ShieldCheck,
   FileText,
-  Bell
+  Bell,
+  BookOpen
 } from 'lucide-react';
 
 function App() {
@@ -106,7 +108,8 @@ function App() {
     { id: 'dashboard', name: 'لوحة التحكم', icon: LayoutDashboard, color: '#1B4FE4' },
     { id: 'tasks', name: 'المهام والتركيز', icon: CheckSquare, color: '#6366F1' },
     { id: 'calendar-hub', name: 'تقويم التخطيط', icon: Calendar, color: '#EC4899' },
-    { id: 'ds-hub', name: 'خرائط الطرق المهنية', icon: Briefcase, color: '#3B82F6' },
+    { id: 'freelancer-hub', name: 'أدوات المستقلين', icon: Briefcase, color: '#F59E0B' },
+    { id: 'ds-hub', name: 'خرائط الطرق المهنية', icon: BookOpen, color: '#3B82F6' },
     { id: 'finance', name: 'المالية والميزانية', icon: Wallet, color: '#10B981' },
     { id: 'halal-invest', name: 'الاستثمار الحلال', icon: ShieldCheck, color: '#10B981' },
     { id: 'brand', name: 'البراند والتسويق', icon: Target, color: '#F59E0B' },
@@ -290,6 +293,7 @@ function App() {
           {activeTab === 'dashboard' && <Dashboard setActiveTab={setActiveTab} />}
           {activeTab === 'tasks' && <Tasks />}
           {activeTab === 'calendar-hub' && <CalendarHub />}
+          {activeTab === 'freelancer-hub' && <FreelancerHub />}
           {activeTab === 'ds-hub' && <RoadmapHub />}
           {activeTab === 'finance' && <Finance />}
           {activeTab === 'halal-invest' && <HalalInvestment />}
