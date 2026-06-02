@@ -10,7 +10,12 @@ import {
   Clock, 
   AlertTriangle,
   Award,
-  BookOpen
+  BookOpen,
+  Volume2,
+  VolumeX,
+  Wind,
+  Waves,
+  Sparkles
 } from 'lucide-react';
 
 function Tasks() {
@@ -32,6 +37,212 @@ function Tasks() {
   const [pomodoroSessions, setPomodoroSessions] = useState(0);
   
   const timerRef = useRef(null);
+
+  // V3: مشغل صوتيات أجواء التركيز الذاتي (Ambience Synthesizer)
+  const audioCtxRef = useRef(null);
+  const tracksRef = useRef({
+    brownNoise: { source: null, gainNode: null, interval: null },
+    oceanWaves: { source: null, gainNode: null, interval: null },
+    gentleWind: { source: null, gainNode: null, filter: null, interval: null }
+  });
+
+  const [activeTracks, setActiveTracks] = useState({
+    brownNoise: false,
+    oceanWaves: false,
+    gentleWind: false
+  });
+
+  const [volumes, setVolumes] = useState({
+    brownNoise: 0.5,
+    oceanWaves: 0.5,
+    gentleWind: 0.5
+  });
+
+  const initAudioCtx = () => {
+    if (!audioCtxRef.current) {
+      audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtxRef.current.state === 'suspended') {
+      audioCtxRef.current.resume();
+    }
+  };
+
+  const startBrownNoise = () => {
+    initAudioCtx();
+    const ctx = audioCtxRef.current;
+    const bufferSize = 2 * ctx.sampleRate;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 350;
+
+    const gainNode = ctx.createGain();
+    gainNode.gain.value = volumes.brownNoise * 0.15;
+
+    source.connect(filter);
+    filter.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    source.start();
+
+    tracksRef.current.brownNoise.source = source;
+    tracksRef.current.brownNoise.gainNode = gainNode;
+  };
+
+  const stopBrownNoise = () => {
+    if (tracksRef.current.brownNoise.source) {
+      try { tracksRef.current.brownNoise.source.stop(); } catch(e){}
+      tracksRef.current.brownNoise.source = null;
+    }
+  };
+
+  const startOceanWaves = () => {
+    initAudioCtx();
+    const ctx = audioCtxRef.current;
+    const bufferSize = 2 * ctx.sampleRate;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 380;
+
+    const gainNode = ctx.createGain();
+    gainNode.gain.value = 0;
+
+    source.connect(filter);
+    filter.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    source.start();
+
+    let t = 0;
+    const interval = setInterval(() => {
+      t += 0.1;
+      const mod = (Math.sin(t / 1.8) + 1) / 2;
+      const currentVol = volumes.oceanWaves * 0.15;
+      if (gainNode && ctx) {
+        gainNode.gain.setValueAtTime(currentVol * (0.15 + mod * 0.85), ctx.currentTime);
+      }
+    }, 100);
+
+    tracksRef.current.oceanWaves.source = source;
+    tracksRef.current.oceanWaves.gainNode = gainNode;
+    tracksRef.current.oceanWaves.interval = interval;
+  };
+
+  const stopOceanWaves = () => {
+    if (tracksRef.current.oceanWaves.source) {
+      try { tracksRef.current.oceanWaves.source.stop(); } catch(e){}
+      tracksRef.current.oceanWaves.source = null;
+    }
+    if (tracksRef.current.oceanWaves.interval) {
+      clearInterval(tracksRef.current.oceanWaves.interval);
+      tracksRef.current.oceanWaves.interval = null;
+    }
+  };
+
+  const startGentleWind = () => {
+    initAudioCtx();
+    const ctx = audioCtxRef.current;
+    const bufferSize = 2 * ctx.sampleRate;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 2.5;
+    filter.frequency.value = 400;
+
+    const gainNode = ctx.createGain();
+    gainNode.gain.value = volumes.gentleWind * 0.08;
+
+    source.connect(filter);
+    filter.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    source.start();
+
+    let t = 0;
+    const interval = setInterval(() => {
+      t += 0.08;
+      const freqMod = Math.sin(t / 2.2);
+      const targetFreq = 420 + freqMod * 160;
+      if (filter && ctx) {
+        filter.frequency.setValueAtTime(targetFreq, ctx.currentTime);
+      }
+    }, 100);
+
+    tracksRef.current.gentleWind.source = source;
+    tracksRef.current.gentleWind.gainNode = gainNode;
+    tracksRef.current.gentleWind.filter = filter;
+    tracksRef.current.gentleWind.interval = interval;
+  };
+
+  const stopGentleWind = () => {
+    if (tracksRef.current.gentleWind.source) {
+      try { tracksRef.current.gentleWind.source.stop(); } catch(e){}
+      tracksRef.current.gentleWind.source = null;
+    }
+    if (tracksRef.current.gentleWind.interval) {
+      clearInterval(tracksRef.current.gentleWind.interval);
+      tracksRef.current.gentleWind.interval = null;
+    }
+  };
+
+  const toggleTrack = (trackName) => {
+    const isActive = activeTracks[trackName];
+    const newActiveState = !isActive;
+    setActiveTracks(prev => ({ ...prev, [trackName]: newActiveState }));
+
+    if (newActiveState) {
+      if (trackName === 'brownNoise') startBrownNoise();
+      if (trackName === 'oceanWaves') startOceanWaves();
+      if (trackName === 'gentleWind') startGentleWind();
+    } else {
+      if (trackName === 'brownNoise') stopBrownNoise();
+      if (trackName === 'oceanWaves') stopOceanWaves();
+      if (trackName === 'gentleWind') stopGentleWind();
+    }
+  };
+
+  const handleVolumeChange = (trackName, value) => {
+    setVolumes(prev => ({ ...prev, [trackName]: value }));
+    const gainNode = tracksRef.current[trackName].gainNode;
+    if (gainNode && audioCtxRef.current) {
+      const multiplier = trackName === 'gentleWind' ? 0.08 : 0.15;
+      gainNode.gain.setValueAtTime(value * multiplier, audioCtxRef.current.currentTime);
+    }
+  };
+
+  // إيقاف الصوتيات عند مغادرة الشاشة
+  useEffect(() => {
+    return () => {
+      stopBrownNoise();
+      stopOceanWaves();
+      stopGentleWind();
+    };
+  }, []);
 
   // تحديث المؤقت كل ثانية
   useEffect(() => {
@@ -381,6 +592,80 @@ function Tasks() {
                 <p className="text-xs text-gray-500">اضغط على أي مهمة في المصفوفة للتركيز عليها هنا وتشغيل المؤقت.</p>
               </div>
             )}
+          </div>
+
+          {/* V3: لوحة أجواء التركيز */}
+          <div className="space-y-4 border-t border-white/5 pt-5">
+            <div className="flex justify-between items-center">
+              <span className="text-xs font-bold text-gray-400 flex items-center gap-1.5">
+                <Volume2 className="h-4 w-4 text-accent animate-pulse" /> أجواء التركيز المحفزة (Focus Ambient)
+              </span>
+            </div>
+
+            <div className="space-y-3 bg-white/5 p-3.5 rounded-2xl border border-white/5">
+              {/* صوت الضوضاء العميقة */}
+              <div className="space-y-1">
+                <div className="flex justify-between items-center text-[10px]">
+                  <button 
+                    onClick={() => toggleTrack('brownNoise')}
+                    className={`font-semibold transition-all ${activeTracks.brownNoise ? 'text-accent font-bold' : 'text-gray-400 hover:text-white'}`}
+                  >
+                    {activeTracks.brownNoise ? '■ إيقاف الضوضاء العميقة' : '▶ تشغيل الضوضاء العميقة 🔇'}
+                  </button>
+                  <span className="text-gray-500">Brown Noise</span>
+                </div>
+                {activeTracks.brownNoise && (
+                  <input 
+                    type="range" min="0" max="1" step="0.05"
+                    value={volumes.brownNoise}
+                    onChange={(e) => handleVolumeChange('brownNoise', parseFloat(e.target.value))}
+                    className="w-full h-1 bg-black/40 rounded-lg appearance-none cursor-pointer accent-accent"
+                  />
+                )}
+              </div>
+
+              {/* صوت الأمواج */}
+              <div className="space-y-1">
+                <div className="flex justify-between items-center text-[10px]">
+                  <button 
+                    onClick={() => toggleTrack('oceanWaves')}
+                    className={`font-semibold transition-all ${activeTracks.oceanWaves ? 'text-accent font-bold' : 'text-gray-400 hover:text-white'}`}
+                  >
+                    {activeTracks.oceanWaves ? '■ إيقاف أمواج البحر' : '▶ تشغيل أمواج البحر 🌊'}
+                  </button>
+                  <span className="text-gray-500">Ocean Waves</span>
+                </div>
+                {activeTracks.oceanWaves && (
+                  <input 
+                    type="range" min="0" max="1" step="0.05"
+                    value={volumes.oceanWaves}
+                    onChange={(e) => handleVolumeChange('oceanWaves', parseFloat(e.target.value))}
+                    className="w-full h-1 bg-black/40 rounded-lg appearance-none cursor-pointer accent-accent"
+                  />
+                )}
+              </div>
+
+              {/* صوت الرياح */}
+              <div className="space-y-1">
+                <div className="flex justify-between items-center text-[10px]">
+                  <button 
+                    onClick={() => toggleTrack('gentleWind')}
+                    className={`font-semibold transition-all ${activeTracks.gentleWind ? 'text-accent font-bold' : 'text-gray-400 hover:text-white'}`}
+                  >
+                    {activeTracks.gentleWind ? '■ إيقاف الرياح الهادئة' : '▶ تشغيل الرياح الهادئة 💨'}
+                  </button>
+                  <span className="text-gray-500">Gentle Wind</span>
+                </div>
+                {activeTracks.gentleWind && (
+                  <input 
+                    type="range" min="0" max="1" step="0.05"
+                    value={volumes.gentleWind}
+                    onChange={(e) => handleVolumeChange('gentleWind', parseFloat(e.target.value))}
+                    className="w-full h-1 bg-black/40 rounded-lg appearance-none cursor-pointer accent-accent"
+                  />
+                )}
+              </div>
+            </div>
           </div>
         </div>
 

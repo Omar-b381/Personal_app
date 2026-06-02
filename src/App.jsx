@@ -10,6 +10,8 @@ import AIChat from './components/AIChat';
 import RoadmapHub from './components/RoadmapHub';
 import HalalInvestment from './components/HalalInvestment';
 import PdfAnalyzer from './components/PdfAnalyzer';
+import CalendarHub from './components/CalendarHub';
+import CommandPalette from './components/CommandPalette';
 import { 
   LayoutDashboard, 
   CheckSquare, 
@@ -42,6 +44,20 @@ function App() {
   const markAllNotificationsRead = useLifeStore(state => state.markAllNotificationsRead);
   const clearNotifications = useLifeStore(state => state.clearNotifications);
   const [showNotifications, setShowNotifications] = useState(false);
+
+  // V3: شريط الأوامر السريعة
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    const handleGlobalKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
 
   // تحميل الإعدادات من Electron عند البدء وبناء التنبيهات الأولية
   useEffect(() => {
@@ -89,6 +105,7 @@ function App() {
   const menuItems = [
     { id: 'dashboard', name: 'لوحة التحكم', icon: LayoutDashboard, color: '#1B4FE4' },
     { id: 'tasks', name: 'المهام والتركيز', icon: CheckSquare, color: '#6366F1' },
+    { id: 'calendar-hub', name: 'تقويم التخطيط', icon: Calendar, color: '#EC4899' },
     { id: 'ds-hub', name: 'خرائط الطرق المهنية', icon: Briefcase, color: '#3B82F6' },
     { id: 'finance', name: 'المالية والميزانية', icon: Wallet, color: '#10B981' },
     { id: 'halal-invest', name: 'الاستثمار الحلال', icon: ShieldCheck, color: '#10B981' },
@@ -272,6 +289,7 @@ function App() {
         <div className="flex-1 overflow-y-auto p-8 relative">
           {activeTab === 'dashboard' && <Dashboard setActiveTab={setActiveTab} />}
           {activeTab === 'tasks' && <Tasks />}
+          {activeTab === 'calendar-hub' && <CalendarHub />}
           {activeTab === 'ds-hub' && <RoadmapHub />}
           {activeTab === 'finance' && <Finance />}
           {activeTab === 'halal-invest' && <HalalInvestment />}
@@ -280,6 +298,13 @@ function App() {
           {activeTab === 'habits' && <Habits />}
           {activeTab === 'crm' && <CRM />}
           {activeTab === 'ai-chat' && <AIChat />}
+
+          {/* V3: لوحة الأوامر السريعة العائمة */}
+          <CommandPalette 
+            isOpen={commandPaletteOpen} 
+            onClose={() => setCommandPaletteOpen(false)} 
+            setActiveTab={setActiveTab} 
+          />
           {activeTab === 'settings' && (
             <div className="max-w-4xl mx-auto glass-panel p-8 rounded-3xl space-y-8 animate-fadeIn">
               <div>

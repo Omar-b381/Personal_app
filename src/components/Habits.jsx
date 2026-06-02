@@ -87,6 +87,65 @@ function Habits() {
     { value: 5, label: 'ممتاز 😄', color: 'text-emerald-500 bg-emerald-500/10' }
   ];
 
+  const renderHeatmap = () => {
+    const today = new Date();
+    const daysToShow = 182; // 26 أسبوعاً تقريباً
+    const dates = [];
+    
+    // توليد الأيام
+    for (let i = daysToShow - 1; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      dates.push(d);
+    }
+    
+    // تقسيم الأيام إلى أسابيع (أعمدة)
+    const weeks = [];
+    let currentWeek = [];
+    
+    dates.forEach((date, idx) => {
+      currentWeek.push(date);
+      if (currentWeek.length === 7 || idx === dates.length - 1) {
+        weeks.push(currentWeek);
+        currentWeek = [];
+      }
+    });
+
+    return (
+      <div className="overflow-x-auto pb-4 flex flex-row-reverse gap-1.5 justify-start" style={{ direction: 'ltr' }}>
+        {weeks.map((week, wIdx) => (
+          <div key={wIdx} className="flex flex-col gap-1.5">
+            {week.map((date, dIdx) => {
+              const dateStr = date.toISOString().split('T')[0];
+              const completedCount = habitLogs.filter(log => log.date === dateStr && log.completed_count > 0).length;
+              
+              let colorClass = 'bg-white/5 border border-white/5 hover:border-white/20';
+              if (completedCount === 1) colorClass = 'bg-brandGreen/25 text-white';
+              else if (completedCount === 2) colorClass = 'bg-brandGreen/50 text-white';
+              else if (completedCount === 3) colorClass = 'bg-brandGreen/75 text-white';
+              else if (completedCount >= 4) colorClass = 'bg-brandGreen text-white';
+              
+              const formattedDate = date.toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' });
+              
+              return (
+                <div 
+                  key={dIdx}
+                  title={`${formattedDate}: ${completedCount} عادات`}
+                  className={`h-3 w-3 rounded-[3px] transition-all cursor-pointer relative group ${colorClass}`}
+                >
+                  {/* Tooltip عائم */}
+                  <div className="absolute bottom-5 left-1/2 -translate-x-1/2 bg-[#0F1117] border border-white/10 px-2 py-1 rounded text-[9px] text-white shadow-2xl scale-0 group-hover:scale-100 transition-all pointer-events-none whitespace-nowrap z-20">
+                    {formattedDate}: {completedCount} عادات
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-8 max-w-7xl mx-auto">
       {/* الترويسة و زر الإضافة */}
@@ -101,6 +160,28 @@ function Habits() {
         >
           <Plus className="h-4 w-4" /> إضافة عادة جديدة
         </button>
+      </div>
+
+      {/* خريطة حرارة الالتزام على غرار GitHub */}
+      <div className="glass-panel p-6 rounded-3xl space-y-4">
+        <div className="flex justify-between items-center">
+          <h3 className="text-sm font-bold font-cairo text-white flex items-center gap-2">
+            <Sparkles className="h-4.5 w-4.5 text-accent animate-pulse" /> خريطة الالتزام بنشاط العادات
+          </h3>
+          <span className="text-[10px] text-gray-400">آخر 26 أسبوعاً من الالتزام اليومي</span>
+        </div>
+        
+        {renderHeatmap()}
+        
+        <div className="flex items-center gap-1.5 text-[9px] text-gray-500 justify-end">
+          <span>أقل</span>
+          <span className="h-3 w-3 rounded-[3px] bg-white/5 border border-white/5"></span>
+          <span className="h-3 w-3 rounded-[3px] bg-brandGreen/25"></span>
+          <span className="h-3 w-3 rounded-[3px] bg-brandGreen/50"></span>
+          <span className="h-3 w-3 rounded-[3px] bg-brandGreen/75"></span>
+          <span className="h-3 w-3 rounded-[3px] bg-brandGreen"></span>
+          <span>أكثر</span>
+        </div>
       </div>
 
       {/* نموذج إضافة عادة جديدة */}

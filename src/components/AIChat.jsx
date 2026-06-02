@@ -8,7 +8,11 @@ import {
   User, 
   AlertCircle,
   HelpCircle,
-  Code
+  Code,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 
 function AIChat() {
@@ -33,6 +37,66 @@ function AIChat() {
   const [showCommandsDropdown, setShowCommandsDropdown] = useState(false);
   
   const messagesEndRef = useRef(null);
+
+  // V3: التحكم الصوتي (Speech-to-Text & Text-to-Speech)
+  const [isListening, setIsListening] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const recognitionRef = useRef(null);
+
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const rec = new SpeechRecognition();
+      rec.continuous = false;
+      rec.lang = 'ar-EG';
+      rec.interimResults = false;
+
+      rec.onstart = () => setIsListening(true);
+      rec.onend = () => setIsListening(false);
+      rec.onerror = (e) => {
+        console.error("خطأ التعرف على الصوت:", e);
+        setIsListening(false);
+      };
+      rec.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        setInputVal(prev => prev + transcript + ' ');
+      };
+
+      recognitionRef.current = rec;
+    }
+  }, []);
+
+  const toggleListening = () => {
+    if (!recognitionRef.current) {
+      alert("التعرف على الصوت غير مدعوم في متصفحك الحالي.");
+      return;
+    }
+    if (isListening) {
+      recognitionRef.current.stop();
+    } else {
+      recognitionRef.current.start();
+    }
+  };
+
+  const speakText = (text) => {
+    if (isMuted || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    
+    // تنظيف الرسالة من أكواد Markdown قبل النطق
+    const cleanText = text
+      .replace(/\*\*([\s\S]*?)\*\*/g, '$1')
+      .replace(/```([\s\S]*?)```/g, '')
+      .replace(/[*#`\-•]/g, '');
+
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = 'ar-EG';
+    
+    const voices = window.speechSynthesis.getVoices();
+    const arabicVoice = voices.find(v => v.lang.startsWith('ar'));
+    if (arabicVoice) utterance.voice = arabicVoice;
+    
+    window.speechSynthesis.speak(utterance);
+  };
 
   const slashCommands = [
     { cmd: '/يوم-جديد', name: 'يوم جديد', desc: 'مراجعة صباحية سريعة وتخطيط اليوم.' },
@@ -96,6 +160,7 @@ function AIChat() {
         time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, wafaaMsg]);
+      speakText(response); // نطق إجابة وفاء
     } catch (error) {
       console.error(error);
       const errMsg = {
@@ -148,15 +213,31 @@ ${error.message}
       
       {/* رأس شاشة المحادثة */}
       <div className="px-6 py-4 border-b border-white/5 bg-white/5 flex items-center justify-between z-10">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-full bg-accent/20 border border-accent/30 text-accent flex items-center justify-center">
-            <Sparkles className="h-5 w-5 animate-pulse" />
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-full bg-accent/20 border border-accent/30 text-accent flex items-center justify-center">
+              <Sparkles className="h-5 w-5 animate-pulse" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold font-cairo text-white">الدردشة التفاعلية مع وفاء</h3>
+              <span className="text-[10px] text-gray-400">مزود الذكاء الاصطناعي الحالي: {settings.activeAiProvider.toUpperCase()}</span>
+            </div>
+            
+            {/* زر كتم/تشغيل الصوت لوفاء */}
+            <button 
+              type="button"
+              onClick={() => {
+                const newMuteState = !isMuted;
+                setIsMuted(newMuteState);
+                if (newMuteState && window.speechSynthesis) {
+                  window.speechSynthesis.cancel();
+                }
+              }}
+              className="p-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-gray-400 hover:text-white transition-all mr-2"
+              title={isMuted ? "تشغيل القارئ الصوتي" : "كتم صوت وفاء"}
+            >
+              {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4 text-accent" />}
+            </button>
           </div>
-          <div>
-            <h3 className="text-sm font-bold font-cairo text-white">الدردشة التفاعلية مع وفاء</h3>
-            <span className="text-[10px] text-gray-400">مزود الذكاء الاصطناعي الحالي: {settings.activeAiProvider.toUpperCase()}</span>
-          </div>
-        </div>
 
         <div className="flex gap-2">
           {slashCommands.slice(0, 3).map((command, idx) => (
@@ -242,14 +323,27 @@ ${error.message}
         </div>
       )}
 
-      {/* شريط الإدخال */}
       <form onSubmit={handleSendMessage} className="p-4 border-t border-white/5 bg-white/5 flex gap-3 items-center z-10">
+        {/* زر الميكروفون للكتابة الصوتية */}
+        <button 
+          type="button"
+          onClick={toggleListening}
+          className={`p-3.5 rounded-2xl border transition-all ${
+            isListening 
+              ? 'bg-brandRed/20 border-brandRed text-brandRed animate-pulse shadow-lg shadow-brandRed/20' 
+              : 'bg-white/5 border-white/10 text-gray-400 hover:text-white hover:bg-white/10'
+          }`}
+          title={isListening ? "جاري الاستماع... اضغط للإيقاف" : "اضغط للتحدث باللغة العربية"}
+        >
+          {isListening ? <MicOff className="h-4.5 w-4.5" /> : <Mic className="h-4.5 w-4.5" />}
+        </button>
+
         <input 
           type="text" 
           value={inputVal}
           onChange={handleInputChange}
           className="flex-1 glass-input p-3.5 rounded-2xl text-xs"
-          placeholder="اكتب رسالة لـ وفاء، أو اكتب علامة (/) للأوامر السريعة..."
+          placeholder={isListening ? "تحدث الآن، جاري تحويل صوتك لنص..." : "اكتب رسالة لـ وفاء، أو اكتب علامة (/) للأوامر السريعة..."}
         />
         <button 
           type="submit"

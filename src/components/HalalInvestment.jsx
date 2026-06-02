@@ -12,6 +12,18 @@ import {
   AlertOctagon,
   Percent
 } from 'lucide-react';
+import { 
+  ResponsiveContainer, 
+  PieChart, 
+  Pie, 
+  Cell, 
+  LineChart, 
+  Line, 
+  XAxis, 
+  YAxis, 
+  Tooltip as ChartTooltip, 
+  Legend 
+} from 'recharts';
 
 function HalalInvestment() {
   const { stocks, addStock, deleteStock } = useLifeStore();
@@ -34,10 +46,73 @@ function HalalInvestment() {
   
   const [screenResult, setScreenResult] = useState(null);
 
-  // حقول حاسبة التطهير السريعة
   const [profitAmount, setProfitAmount] = useState('');
   const [haramPercent, setHaramPercent] = useState('');
   const [purifyResult, setPurifyResult] = useState(null);
+
+  // V3: حقول وحاسبات إضافية
+  const [rightTab, setRightTab] = useState('purify');
+  
+  // حاسبة الزكاة
+  const [zakatMethod, setZakatMethod] = useState('longTerm');
+  
+  // محاكي النمو
+  const [initAmount, setInitAmount] = useState(10000);
+  const [monthlyCont, setMonthlyCont] = useState(1000);
+  const [expectedReturn, setExpectedReturn] = useState(10);
+  const [durationYears, setDurationYears] = useState(10);
+
+  const getComplianceData = () => {
+    let pureVal = 0;
+    let mixedVal = 0;
+    let haramVal = 0;
+
+    stocks.forEach(s => {
+      const val = s.shares * s.price;
+      if (s.status === 'pure') pureVal += val;
+      else if (s.status === 'mixed') mixedVal += val;
+      else if (s.status === 'haram') haramVal += val;
+    });
+
+    return [
+      { name: 'أسهم نقية حلال', value: pureVal, color: '#10B981' },
+      { name: 'أسهم مختلطة', value: mixedVal, color: '#F59E0B' },
+      { name: 'أسهم محرمة', value: haramVal, color: '#EF4444' }
+    ].filter(item => item.value > 0);
+  };
+
+  const getPortfolioScore = () => {
+    const totalVal = stocks.reduce((acc, s) => acc + (s.shares * s.price), 0);
+    if (totalVal === 0) return 100;
+    const pureAndMixedVal = stocks.filter(s => s.status !== 'haram').reduce((acc, s) => acc + (s.shares * s.price), 0);
+    return Math.round((pureAndMixedVal / totalVal) * 100);
+  };
+
+  const calculateTotalZakat = () => {
+    const totalVal = stocks.reduce((acc, s) => acc + (s.shares * s.price), 0);
+    if (zakatMethod === 'trading') {
+      return totalVal * 0.025;
+    } else {
+      return totalVal * 0.25 * 0.025;
+    }
+  };
+
+  const generateProjectionData = () => {
+    const data = [];
+    let balance = Number(initAmount);
+    const rate = expectedReturn / 100 / 12;
+    const cont = Number(monthlyCont);
+
+    data.push({ year: 'البدء', balance: Math.round(balance) });
+
+    for (let yr = 1; yr <= durationYears; yr++) {
+      for (let mo = 1; mo <= 12; mo++) {
+        balance = (balance + cont) * (1 + rate);
+      }
+      data.push({ year: `${yr}س`, balance: Math.round(balance) });
+    }
+    return data;
+  };
 
   const handleAddStock = (e) => {
     e.preventDefault();
@@ -242,7 +317,7 @@ function HalalInvestment() {
                 </span>
               </div>
               <p className="leading-relaxed text-gray-300">{screenResult.details}</p>
-              <div className="grid grid-cols-2 gap-4 text-[10px] text-gray-400 pt-2 font-mono">
+              <div className="grid grid-cols-2 gap-4 text-[10px] text-gray-400 pt-2 font-mono" style={{ direction: 'ltr' }}>
                 <span>نسبة الديون للأصول: {screenResult.debtRatio.toFixed(2)}% (الأقصى 33%)</span>
                 <span>نسبة الإيرادات المحرمة: {screenResult.haramRatio.toFixed(2)}% (الأقصى 5%)</span>
               </div>
@@ -250,32 +325,128 @@ function HalalInvestment() {
           )}
         </div>
 
-        {/* حاسبة التطهير المالي والامتنان (Salma Calculator) */}
-        <div className="glass-panel p-6 rounded-3xl space-y-6 h-fit">
-          <div className="text-center">
-            <h3 className="text-base font-bold font-cairo text-white flex items-center gap-2 justify-center">
-              <Percent className="h-5 w-5 text-accent" /> حاسبة تطهير الأرباح المختلطة
-            </h3>
-            <p className="text-xs text-gray-400">احسب الجزء الربحي الواجب إخراجه للتبرع وتطهير محفظتك الاستثمارية.</p>
+        {/* V3: لوحة الحاسبات والمحاكاة الذكية (Multi-tab panel) */}
+        <div className="glass-panel p-6 rounded-3xl space-y-6 h-fit text-right" dir="rtl">
+          {/* أزرار التبويبات المصغرة */}
+          <div className="flex border-b border-white/5 pb-2 justify-between">
+            <button 
+              type="button"
+              onClick={() => setRightTab('purify')} 
+              className={`text-[11px] font-bold font-cairo pb-1 ${rightTab === 'purify' ? 'text-accent border-b-2 border-accent font-extrabold' : 'text-gray-400 hover:text-white'}`}
+            >
+              تطهير الأرباح
+            </button>
+            <button 
+              type="button"
+              onClick={() => setRightTab('zakat')} 
+              className={`text-[11px] font-bold font-cairo pb-1 ${rightTab === 'zakat' ? 'text-accent border-b-2 border-accent font-extrabold' : 'text-gray-400 hover:text-white'}`}
+            >
+              زكاة المحفظة
+            </button>
+            <button 
+              type="button"
+              onClick={() => setRightTab('project')} 
+              className={`text-[11px] font-bold font-cairo pb-1 ${rightTab === 'project' ? 'text-accent border-b-2 border-accent font-extrabold' : 'text-gray-400 hover:text-white'}`}
+            >
+              محاكاة النمو
+            </button>
           </div>
 
-          <form onSubmit={handleCalculatePurification} className="space-y-4 text-xs">
-            <div>
-              <label className="block text-[11px] text-gray-400 mb-1">المبلغ الربحي المحقق (ج.م)</label>
-              <input type="number" required value={profitAmount} onChange={(e) => setProfitAmount(e.target.value)} className="w-full glass-input p-2.5 rounded-xl font-mono" placeholder="0.00" />
-            </div>
-            <div>
-              <label className="block text-[11px] text-gray-400 mb-1">نسبة الدخل المحرم للسهم (%)</label>
-              <input type="number" step="0.01" required value={haramPercent} onChange={(e) => setHaramPercent(e.target.value)} className="w-full glass-input p-2.5 rounded-xl font-mono" placeholder="مثال: 2.5" />
-            </div>
-            <button type="submit" className="btn-primary w-full p-2.5 rounded-xl text-white font-bold">احسب التطهير الواجب إخراجه</button>
-          </form>
+          {/* التبويب الأول: التطهير المالي */}
+          {rightTab === 'purify' && (
+            <div className="space-y-4 animate-fadeIn">
+              <p className="text-[11px] text-gray-400">احسب الجزء الربحي الواجب إخراجه للتبرع وتطهير محفظتك الاستثمارية.</p>
+              <form onSubmit={handleCalculatePurification} className="space-y-4 text-xs">
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-400 mb-1">المبلغ الربحي المحقق (ج.م)</label>
+                  <input type="number" required value={profitAmount} onChange={(e) => setProfitAmount(e.target.value)} className="w-full glass-input p-2.5 rounded-xl font-mono" placeholder="0.00" />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-400 mb-1">نسبة الدخل المحرم للسهم (%)</label>
+                  <input type="number" step="0.01" required value={haramPercent} onChange={(e) => setHaramPercent(e.target.value)} className="w-full glass-input p-2.5 rounded-xl font-mono" placeholder="مثال: 2.5" />
+                </div>
+                <button type="submit" className="btn-primary w-full p-2.5 rounded-xl text-white font-bold">احسب التطهير الواجب إخراجه</button>
+              </form>
 
-          {purifyResult && (
-            <div className="p-4 rounded-xl bg-white/5 border border-white/5 text-center text-xs space-y-2 animate-fadeIn">
-              <span className="text-[10px] text-gray-400">مبلغ التطهير الواجب إخراجه للأعمال الخيرية:</span>
-              <p className="text-lg font-bold font-mono text-brandGold">{purifyResult.amount.toFixed(2)} ج.م</p>
-              <p className="text-[9px] text-gray-500 italic">بناءً على ربح {purifyResult.profit} ج.م ونسبة تطهير {purifyResult.percent}%</p>
+              {purifyResult && (
+                <div className="p-4 rounded-xl bg-white/5 border border-white/5 text-center text-xs space-y-2 animate-fadeIn">
+                  <span className="text-[10px] text-gray-400">مبلغ التطهير الواجب إخراجه للأعمال الخيرية:</span>
+                  <p className="text-lg font-bold font-mono text-brandGold">{purifyResult.amount.toFixed(2)} ج.م</p>
+                  <p className="text-[9px] text-gray-500 italic">بناءً على ربح {purifyResult.profit} ج.م ونسبة تطهير {purifyResult.percent}%</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* التبويب الثاني: حاسبة زكاة الأسهم */}
+          {rightTab === 'zakat' && (
+            <div className="space-y-4 animate-fadeIn">
+              <p className="text-[11px] text-gray-400">احسب الزكاة السنوية المفروضة على أسهم محفظتك وفقاً لمعايير الهيئة الشرعية.</p>
+              
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-400 mb-1">نية الاستثمار والامتلاك</label>
+                  <select 
+                    value={zakatMethod} 
+                    onChange={(e) => setZakatMethod(e.target.value)} 
+                    className="w-full glass-input p-2.5 rounded-xl text-xs"
+                  >
+                    <option value="longTerm">استثمار طويل المدى (زكاة على 25% من قيمة السهم)</option>
+                    <option value="trading">مضاربة وتجارة سريعة (زكاة على كامل القيمة السوقية)</option>
+                  </select>
+                </div>
+
+                <div className="p-4 rounded-xl bg-white/5 border border-white/5 text-center space-y-2">
+                  <span className="text-[10px] text-gray-400">إجمالي الزكاة المستحقة على المحفظة:</span>
+                  <p className="text-lg font-bold font-mono text-brandGreen">
+                    {calculateTotalZakat().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م
+                  </p>
+                  <p className="text-[9px] text-gray-500 italic">
+                    تم حسابها بنسبة 2.5% على وعاء الزكاة المحدد للمحفظة.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* التبويب الثالث: محاكي النمو التراكمي */}
+          {rightTab === 'project' && (
+            <div className="space-y-4 animate-fadeIn">
+              <p className="text-[11px] text-gray-400">محاكي الأرباح المركبة والنمو طويل الأجل لمدخراتك الاستثمارية.</p>
+              
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="block text-[9px] font-bold text-gray-400 mb-1">المبلغ المبدئي</label>
+                  <input type="number" value={initAmount} onChange={(e) => setInitAmount(e.target.value)} className="w-full glass-input p-2 rounded-lg font-mono text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[9px] font-bold text-gray-400 mb-1">الادخار الشهري</label>
+                  <input type="number" value={monthlyCont} onChange={(e) => setMonthlyCont(e.target.value)} className="w-full glass-input p-2 rounded-lg font-mono text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[9px] font-bold text-gray-400 mb-1">العائد السنوي (%)</label>
+                  <input type="number" value={expectedReturn} onChange={(e) => setExpectedReturn(e.target.value)} className="w-full glass-input p-2 rounded-lg font-mono text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[9px] font-bold text-gray-400 mb-1">المدة (سنوات)</label>
+                  <input type="number" value={durationYears} onChange={(e) => setDurationYears(e.target.value)} className="w-full glass-input p-2 rounded-lg font-mono text-xs" />
+                </div>
+              </div>
+
+              {/* مخطط الخط البياني الصغير للنمو */}
+              <div className="h-28 w-full mt-2" style={{ direction: 'ltr' }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={generateProjectionData()}>
+                    <XAxis dataKey="year" stroke="#4B5563" fontSize={8} tickLine={false} />
+                    <ChartTooltip 
+                      contentStyle={{ backgroundColor: '#0F1117', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }}
+                      labelStyle={{ fontSize: '8px', color: '#9CA3AF' }}
+                      itemStyle={{ color: '#10B981', fontSize: '9px' }}
+                    />
+                    <Line type="monotone" dataKey="balance" stroke="#10B981" strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           )}
         </div>
@@ -284,7 +455,67 @@ function HalalInvestment() {
 
       {/* المحفظة الاستثمارية للأسهم */}
       <div className="glass-panel p-6 rounded-3xl space-y-6">
-        <h3 className="text-lg font-bold font-cairo text-white">محفظتي الاستثمارية الإسلامية ({stocks.length})</h3>
+        <div className="flex justify-between items-center border-b border-white/5 pb-3">
+          <h3 className="text-lg font-bold font-cairo text-white">محفظتي الاستثمارية الإسلامية ({stocks.length})</h3>
+        </div>
+
+        {/* V3: لوحة مؤشرات المحفظة البصرية */}
+        {stocks.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-white/5 p-5 rounded-2xl border border-white/5 text-right" dir="rtl">
+            {/* مؤشر التوافق العام */}
+            <div className="flex flex-col justify-center items-center text-center p-4">
+              <span className="text-xs font-bold text-gray-400 mb-2">معدل توافق المحفظة الشرعي</span>
+              <div className="relative flex items-center justify-center">
+                <svg className="w-24 h-24 transform -rotate-90">
+                  <circle cx="48" cy="48" r="40" stroke="rgba(255,255,255,0.05)" strokeWidth="8" fill="transparent" />
+                  <circle cx="48" cy="48" r="40" stroke="#10B981" strokeWidth="8" fill="transparent"
+                    strokeDasharray={2 * Math.PI * 40}
+                    strokeDashoffset={2 * Math.PI * 40 * (1 - getPortfolioScore() / 100)}
+                    className="transition-all duration-500"
+                  />
+                </svg>
+                <span className="absolute text-xl font-bold font-mono text-white">{getPortfolioScore()}%</span>
+              </div>
+              <p className="text-[10px] text-gray-400 mt-3">من إجمالي أصول المحفظة يتوافق مع الضوابط الشرعية.</p>
+            </div>
+
+            {/* رسم بياني دائري لتوزيع الأصول */}
+            <div className="md:col-span-2 h-44 flex items-center justify-center">
+              <div className="w-1/2 h-full" style={{ direction: 'ltr' }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={getComplianceData()}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={30}
+                      outerRadius={45}
+                      paddingAngle={3}
+                      dataKey="value"
+                    >
+                      {getComplianceData().map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <ChartTooltip 
+                      contentStyle={{ backgroundColor: '#0F1117', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
+                      itemStyle={{ color: '#fff', fontSize: '10px' }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="w-1/2 space-y-2 text-right">
+                {getComplianceData().map((item, idx) => (
+                  <div key={idx} className="flex items-center gap-2 justify-end text-[10px]">
+                    <span className="text-gray-300 font-bold font-mono">{item.value.toLocaleString()} ج.م</span>
+                    <span className="text-gray-400 font-semibold">{item.name}</span>
+                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }}></span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
         
         <div className="overflow-x-auto">
           <table className="w-full text-right text-xs">
