@@ -54,7 +54,17 @@ function AIChat() {
       rec.onstart = () => setIsListening(true);
       rec.onend = () => setIsListening(false);
       rec.onerror = (e) => {
-        console.error("خطأ التعرف على الصوت:", e);
+        // التعامل بهدوء مع الأخطاء الشائعة والغير مقلقة مثل انتهاء المهلة أو الإلغاء يدوياً
+        if (e.error === 'no-speech' || e.error === 'aborted') {
+          console.log(`[SpeechRecognition] انتهت الجلسة أو لم يتم رصد صوت: ${e.error}`);
+        } else {
+          console.error("خطأ التعرف على الصوت:", e.error, e);
+          if (e.error === 'not-allowed') {
+            alert("يرجى السماح بالوصول إلى الميكروفون في إعدادات متصفحك لاستخدام التعرف على الصوت.");
+          } else if (e.error === 'audio-capture') {
+            alert("لم يتم العثور على ميكروفون. يرجى توصيل ميكروفون والمحاولة مرة أخرى.");
+          }
+        }
         setIsListening(false);
       };
       rec.onresult = (event) => {
@@ -64,6 +74,16 @@ function AIChat() {
 
       recognitionRef.current = rec;
     }
+
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch (err) {
+          console.error("خطأ أثناء إيقاف التعرف على الصوت عند إلغاء التركيب:", err);
+        }
+      }
+    };
   }, []);
 
   const toggleListening = () => {

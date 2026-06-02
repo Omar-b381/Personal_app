@@ -22,7 +22,15 @@ export const initSupabaseClient = (url, anonKey) => {
 // العميل الافتراضي (يمكن تهيئته لاحقاً)
 export let supabase = null;
 
+let lastUrl = null;
+let lastKey = null;
+
 export const updateGlobalSupabase = (url, anonKey) => {
+  if (supabase && lastUrl === url && lastKey === anonKey) {
+    return supabase;
+  }
+  lastUrl = url;
+  lastKey = anonKey;
   supabase = initSupabaseClient(url, anonKey);
   return supabase;
 };
