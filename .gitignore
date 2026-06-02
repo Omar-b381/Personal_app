@@ -99,3 +99,4 @@ settings.json
 *.njsproj
 *.sln
 *.sw?
+dist_electron
