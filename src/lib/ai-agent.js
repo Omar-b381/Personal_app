@@ -51,6 +51,14 @@ ${activeHabits.map(h => {
 - المتابعات القريبة القادمة:
 ${upcomingFollowups.map(c => `  • مع ${c.name} (${c.title || 'بدون مسمى'}) يستحق في: ${c.next_followup}`).join('\n') || '  لا توجد متابعات مجدولة قريباً.'}`;
 
+  // 6. ذاكرة وفاء طويلة الأمد
+  const memories = state.memories || [];
+  const recentMemories = memories.slice(-5);
+  const memorySummary = `ذاكرة وفاء:
+- إجمالي الذكريات المخزنة: ${memories.length}
+- أحدث الذكريات:
+${recentMemories.map(m => `  • [${m.type}] ${m.content}`).join('\n') || '  لا توجد ذكريات مخزنة بعد.'}`;
+
   return `السياق الحالي للمستخدم:
 ------------------------------
 التاريخ اليوم: ${today}
@@ -65,6 +73,8 @@ ${upcomingFollowups.map(c => `  • مع ${c.name} (${c.title || 'بدون مس�
 4. ${brandSummary}
 
 5. ${crmSummary}
+
+6. ${memorySummary}
 ------------------------------`;
 }
 
@@ -171,6 +181,36 @@ ${contextSnapshot}`
     };
   }
 
+  if (text.startsWith('/مقابلة')) {
+    return {
+      task: 'interview_evaluate',
+      prompt: `ابدأ جلسة تدريب مقابلات تقنية تفاعلية. اطرح أسئلة تقنية في Data Science وML وقيّم إجاباتي بموضوعية.\n\n${contextSnapshot}`
+    };
+  }
+
+  if (text.startsWith('/عرض-ذكي')) {
+    const details = text.replace('/عرض-ذكي', '').trim();
+    return {
+      task: 'proposal_generate',
+      prompt: `أنشئ عرض مشروع (Proposal) احترافي ومفصل بناءً على التالي: "${details || 'مشروع تحليل بيانات لشركة ناشئة'}". قدّم أقسام المشكلة، الحل، الجدول الزمني، والتسعير.\n\n${contextSnapshot}`
+    };
+  }
+
+  if (text.startsWith('/لينكدإن')) {
+    return {
+      task: 'linkedin_headline',
+      prompt: `حلل ملفي المهني وقدّم اقتراحات لتحسين عنوان LinkedIn الخاص بي (Headline)، وقسم About، وأبرز المهارات لزيادة SSI.\n\n${contextSnapshot}`
+    };
+  }
+
+  if (text.startsWith('/ذاكرة')) {
+    const query = text.replace('/ذاكرة', '').trim();
+    return {
+      task: 'memory_search',
+      prompt: `ابحثي في ذاكرتك عن: "${query || 'كل الذكريات المخزنة'}". استرجعي المعلومات ذات الصلة وقدميها بشكل منظم.\n\n${contextSnapshot}`
+    };
+  }
+
   // محادثة عادية بدون أوامر سريعة
   return null;
 }
@@ -252,6 +292,15 @@ ${contextSnapshot}`;
     baseUrl,
     contextSnapshot
   );
+
+  // V3: Auto-extract memories from conversation
+  try {
+    if (window.electronAPI?.extractMemories) {
+      await window.electronAPI.extractMemories(userInput, response);
+    }
+  } catch (e) {
+    console.log('Memory extraction skipped:', e.message);
+  }
 
   return response;
 }

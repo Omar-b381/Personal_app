@@ -50,6 +50,12 @@ export const useLifeStore = create((set, get) => {
     invoices: getLocalData('invoices', []),
     workSessions: getLocalData('work_sessions', []),
     
+    // V3: بيانات الذاكرة والمقابلات والعروض والأتمتة
+    memories: getLocalData('memories', []),
+    interviewSessions: getLocalData('interview_sessions', []),
+    proposals: getLocalData('proposals', []),
+    automationRules: getLocalData('automation_rules', []),
+    
     // إعدادات التطبيق والمفاتيح الحساسة
     settings: {
       userName: localStorage.getItem('lifeos_user_name') || 'مستخدم جديد',
@@ -81,7 +87,18 @@ export const useLifeStore = create((set, get) => {
       // إعدادات مزود مخصص (OpenAI-compatible)
       customApiKey: localStorage.getItem('lifeos_custom_key') || '',
       customBaseUrl: localStorage.getItem('lifeos_custom_url') || '',
-      customModel: localStorage.getItem('lifeos_custom_model') || ''
+      customModel: localStorage.getItem('lifeos_custom_model') || '',
+
+      // V3: إعدادات التكاملات الخارجية
+      linkedinToken: localStorage.getItem('lifeos_linkedin_token') || '',
+      twitterApiKey: localStorage.getItem('lifeos_twitter_api_key') || '',
+      twitterApiSecret: localStorage.getItem('lifeos_twitter_api_secret') || '',
+      twitterAccessToken: localStorage.getItem('lifeos_twitter_access_token') || '',
+      whatsappEnabled: localStorage.getItem('lifeos_whatsapp_enabled') === 'true',
+      emailSmtpHost: localStorage.getItem('lifeos_email_smtp_host') || '',
+      emailSmtpUser: localStorage.getItem('lifeos_email_smtp_user') || '',
+      emailSmtpPass: localStorage.getItem('lifeos_email_smtp_pass') || '',
+      emailFrom: localStorage.getItem('lifeos_email_from') || ''
     },
 
     // دالة تهيئة الاتصال بـ Supabase وجلب البيانات كاملة
@@ -142,6 +159,27 @@ export const useLifeStore = create((set, get) => {
         const stocks = get().stocks;
         if (stocks.length > 0) {
           await client.from('stocks').upsert(stocks);
+        }
+
+        // V3: مزامنة الجداول الجديدة
+        const memories = get().memories;
+        if (memories.length > 0) {
+          await client.from('ai_memories').upsert(memories);
+        }
+
+        const interviewSessions = get().interviewSessions;
+        if (interviewSessions.length > 0) {
+          await client.from('interview_sessions').upsert(interviewSessions);
+        }
+
+        const proposals = get().proposals;
+        if (proposals.length > 0) {
+          await client.from('proposals').upsert(proposals);
+        }
+
+        const automationRules = get().automationRules;
+        if (automationRules.length > 0) {
+          await client.from('automation_rules').upsert(automationRules);
         }
 
         console.log("تم رفع ومزامنة جميع البيانات المحلية بنجاح!");
@@ -421,6 +459,17 @@ export const useLifeStore = create((set, get) => {
       if (newSettings.customBaseUrl !== undefined) localStorage.setItem('lifeos_custom_url', newSettings.customBaseUrl);
       if (newSettings.customModel !== undefined) localStorage.setItem('lifeos_custom_model', newSettings.customModel);
 
+      // V3: حفظ إعدادات التكاملات الخارجية
+      if (newSettings.linkedinToken !== undefined) localStorage.setItem('lifeos_linkedin_token', newSettings.linkedinToken);
+      if (newSettings.twitterApiKey !== undefined) localStorage.setItem('lifeos_twitter_api_key', newSettings.twitterApiKey);
+      if (newSettings.twitterApiSecret !== undefined) localStorage.setItem('lifeos_twitter_api_secret', newSettings.twitterApiSecret);
+      if (newSettings.twitterAccessToken !== undefined) localStorage.setItem('lifeos_twitter_access_token', newSettings.twitterAccessToken);
+      if (newSettings.whatsappEnabled !== undefined) localStorage.setItem('lifeos_whatsapp_enabled', String(newSettings.whatsappEnabled));
+      if (newSettings.emailSmtpHost !== undefined) localStorage.setItem('lifeos_email_smtp_host', newSettings.emailSmtpHost);
+      if (newSettings.emailSmtpUser !== undefined) localStorage.setItem('lifeos_email_smtp_user', newSettings.emailSmtpUser);
+      if (newSettings.emailSmtpPass !== undefined) localStorage.setItem('lifeos_email_smtp_pass', newSettings.emailSmtpPass);
+      if (newSettings.emailFrom !== undefined) localStorage.setItem('lifeos_email_from', newSettings.emailFrom);
+
       // إذا تغيرت إعدادات Supabase، نقوم بإعادة المحاولة والمزامنة
       if (newSettings.supabaseUrl !== undefined || newSettings.supabaseKey !== undefined) {
         updateGlobalSupabase(updated.supabaseUrl, updated.supabaseKey);
@@ -536,6 +585,111 @@ export const useLifeStore = create((set, get) => {
       const newSessions = get().workSessions.filter(s => s.id !== id);
       set({ workSessions: newSessions });
       saveLocalData('work_sessions', newSessions);
+    },
+
+    // V3: عمليات الذاكرة الذكية
+    addMemory: async (memory) => {
+      const newMemory = { id: crypto.randomUUID(), ...memory, created_at: new Date().toISOString() };
+      const newMemories = [...get().memories, newMemory];
+      set({ memories: newMemories });
+      saveLocalData('memories', newMemories);
+
+      if (supabase) {
+        try {
+          await supabase.from('ai_memories').upsert(newMemory);
+        } catch (e) {
+          console.error('فشل مزامنة الذاكرة:', e);
+        }
+      }
+    },
+    deleteMemory: async (id) => {
+      const newMemories = get().memories.filter(m => m.id !== id);
+      set({ memories: newMemories });
+      saveLocalData('memories', newMemories);
+
+      if (supabase) {
+        try {
+          await supabase.from('ai_memories').delete().eq('id', id);
+        } catch (e) {
+          console.error('فشل حذف الذاكرة من Supabase:', e);
+        }
+      }
+    },
+
+    // V3: عمليات مدرب المقابلات
+    addInterviewSession: async (session) => {
+      const newSession = { id: crypto.randomUUID(), ...session, created_at: new Date().toISOString() };
+      const newSessions = [...get().interviewSessions, newSession];
+      set({ interviewSessions: newSessions });
+      saveLocalData('interview_sessions', newSessions);
+
+      if (supabase) {
+        try {
+          await supabase.from('interview_sessions').upsert(newSession);
+        } catch (e) {
+          console.error('فشل مزامنة جلسة المقابلة:', e);
+        }
+      }
+    },
+
+    // V3: عمليات مولّد العروض
+    addProposal: async (proposal) => {
+      const newProposal = { id: crypto.randomUUID(), ...proposal, created_at: new Date().toISOString() };
+      const newProposals = [...get().proposals, newProposal];
+      set({ proposals: newProposals });
+      saveLocalData('proposals', newProposals);
+
+      if (supabase) {
+        try {
+          await supabase.from('proposals').upsert(newProposal);
+        } catch (e) {
+          console.error('فشل مزامنة العرض:', e);
+        }
+      }
+    },
+    updateProposal: async (id, updatedFields) => {
+      const newProposals = get().proposals.map(p => p.id === id ? { ...p, ...updatedFields } : p);
+      set({ proposals: newProposals });
+      saveLocalData('proposals', newProposals);
+
+      if (supabase) {
+        try {
+          await supabase.from('proposals').update(updatedFields).eq('id', id);
+        } catch (e) {
+          console.error('فشل تحديث العرض:', e);
+        }
+      }
+    },
+    deleteProposal: async (id) => {
+      const newProposals = get().proposals.filter(p => p.id !== id);
+      set({ proposals: newProposals });
+      saveLocalData('proposals', newProposals);
+
+      if (supabase) {
+        try {
+          await supabase.from('proposals').delete().eq('id', id);
+        } catch (e) {
+          console.error('فشل حذف العرض:', e);
+        }
+      }
+    },
+
+    // V3: عمليات قواعد الأتمتة
+    addAutomationRule: (rule) => {
+      const newRule = { id: crypto.randomUUID(), ...rule, isActive: true, created_at: new Date().toISOString() };
+      const newRules = [...get().automationRules, newRule];
+      set({ automationRules: newRules });
+      saveLocalData('automation_rules', newRules);
+    },
+    deleteAutomationRule: (id) => {
+      const newRules = get().automationRules.filter(r => r.id !== id);
+      set({ automationRules: newRules });
+      saveLocalData('automation_rules', newRules);
+    },
+    toggleAutomationRule: (id) => {
+      const newRules = get().automationRules.map(r => r.id === id ? { ...r, isActive: !r.isActive } : r);
+      set({ automationRules: newRules });
+      saveLocalData('automation_rules', newRules);
     }
   };
 });

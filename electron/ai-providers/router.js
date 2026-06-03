@@ -31,6 +31,30 @@ async function handleAIRequest({ task, prompt, provider, apiKey, model, baseUrl,
     return await executeAgentCall('ziad', prompt, settings);
   }
 
+  // V3: مهام مدرب المقابلات
+  if (task === 'interview_evaluate' || task === 'interview_summary') {
+    const { executeAgentCall } = require('./multi-agent-crew');
+    return await executeAgentCall('ziad', prompt, settings);
+  }
+
+  // V3: مهام مولّد العروض الذكي
+  if (task === 'proposal_analyze' || task === 'proposal_generate' || task === 'proposal_pricing') {
+    const { executeAgentCall } = require('./multi-agent-crew');
+    return await executeAgentCall('ziad', prompt, settings);
+  }
+
+  // V3: مهام محسّن LinkedIn
+  if (task === 'linkedin_headline' || task === 'linkedin_about' || task === 'linkedin_experience' || task === 'linkedin_skills' || task === 'linkedin_ssi') {
+    const { executeAgentCall } = require('./multi-agent-crew');
+    return await executeAgentCall('yasser', prompt, settings);
+  }
+
+  // V3: مهام التعلم والذاكرة
+  if (task === 'morning_brief' || task === 'weekly_review') {
+    const { executeAgentCall } = require('./multi-agent-crew');
+    return await executeAgentCall('wafaa', prompt, settings);
+  }
+
   // تشغيل طلب المستخدم عبر طاقم الوكلاء المنسقين
   return await runMultiAgentCrew(prompt, context || '', settings);
 }

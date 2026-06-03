@@ -13,6 +13,11 @@ import PdfAnalyzer from './components/PdfAnalyzer';
 import CalendarHub from './components/CalendarHub';
 import CommandPalette from './components/CommandPalette';
 import FreelancerHub from './components/FreelancerHub';
+import MemoryTimeline from './components/MemoryTimeline';
+import InterviewCoach from './components/InterviewCoach';
+import ProposalBuilder from './components/ProposalBuilder';
+import LinkedInOptimizer from './components/LinkedInOptimizer';
+import AutomationDashboard from './components/AutomationDashboard';
 import { 
   LayoutDashboard, 
   CheckSquare, 
@@ -30,7 +35,12 @@ import {
   ShieldCheck,
   FileText,
   Bell,
-  BookOpen
+  BookOpen,
+  Brain,
+  GraduationCap,
+  FileSignature,
+  Globe,
+  Zap
 } from 'lucide-react';
 
 function App() {
@@ -117,6 +127,11 @@ function App() {
     { id: 'habits', name: 'العادات والنمو', icon: Activity, color: '#EF4444' },
     { id: 'crm', name: 'شبكة العلاقات', icon: Users, color: '#8B5CF6' },
     { id: 'ai-chat', name: 'محادثة وفاء', icon: MessageSquare, color: '#EC4899' },
+    { id: 'memory-timeline', name: 'ذاكرة وفاء', icon: Brain, color: '#EC4899' },
+    { id: 'interview-coach', name: 'مدرب المقابلات', icon: GraduationCap, color: '#8B5CF6' },
+    { id: 'proposal-builder', name: 'مولّد العروض', icon: FileSignature, color: '#F59E0B' },
+    { id: 'linkedin-optimizer', name: 'محسّن LinkedIn', icon: Globe, color: '#0EA5E9' },
+    { id: 'automation', name: 'الأتمتة الذكية', icon: Zap, color: '#10B981' },
     { id: 'settings', name: 'الإعدادات', icon: Settings, color: '#9CA3AF' }
   ];
 
@@ -302,6 +317,11 @@ function App() {
           {activeTab === 'habits' && <Habits />}
           {activeTab === 'crm' && <CRM />}
           {activeTab === 'ai-chat' && <AIChat />}
+          {activeTab === 'memory-timeline' && <MemoryTimeline />}
+          {activeTab === 'interview-coach' && <InterviewCoach />}
+          {activeTab === 'proposal-builder' && <ProposalBuilder />}
+          {activeTab === 'linkedin-optimizer' && <LinkedInOptimizer />}
+          {activeTab === 'automation' && <AutomationDashboard />}
 
           {/* V3: لوحة الأوامر السريعة العائمة */}
           <CommandPalette 
@@ -487,6 +507,64 @@ function App() {
                     رفع ومزامنة البيانات المحلية إلى السحاب 📤
                   </button>
                 )}
+              </div>
+
+              <hr className="border-white/5 my-6" />
+
+              {/* V3: إعدادات التكاملات الخارجية */}
+              <div className="space-y-6">
+                <h3 className="text-lg font-bold text-white">إعدادات التكاملات الخارجية (Social & Email)</h3>
+                
+                {/* LinkedIn */}
+                <div className="p-5 rounded-2xl bg-white/5 border border-white/5 space-y-4">
+                  <h4 className="text-sm font-bold text-white">LinkedIn</h4>
+                  <div>
+                    <label className="block text-[10px] font-bold text-gray-400 mb-1">LinkedIn Token</label>
+                    <input type="password" value={settings.linkedinToken || ''} onChange={(e) => updateSettings({ linkedinToken: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" placeholder="LinkedIn Access Token" />
+                  </div>
+                </div>
+
+                {/* Twitter/X */}
+                <div className="p-5 rounded-2xl bg-white/5 border border-white/5 space-y-4">
+                  <h4 className="text-sm font-bold text-white">Twitter / X</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-400 mb-1">API Key</label>
+                      <input type="password" value={settings.twitterApiKey || ''} onChange={(e) => updateSettings({ twitterApiKey: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" placeholder="Twitter API Key" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-400 mb-1">API Secret</label>
+                      <input type="password" value={settings.twitterApiSecret || ''} onChange={(e) => updateSettings({ twitterApiSecret: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" placeholder="Twitter API Secret" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-400 mb-1">Access Token</label>
+                      <input type="password" value={settings.twitterAccessToken || ''} onChange={(e) => updateSettings({ twitterAccessToken: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" placeholder="Twitter Access Token" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Email SMTP */}
+                <div className="p-5 rounded-2xl bg-white/5 border border-white/5 space-y-4">
+                  <h4 className="text-sm font-bold text-white">Email SMTP</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-400 mb-1">SMTP Host</label>
+                      <input type="text" value={settings.emailSmtpHost || ''} onChange={(e) => updateSettings({ emailSmtpHost: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" placeholder="smtp.gmail.com" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-400 mb-1">SMTP User</label>
+                      <input type="text" value={settings.emailSmtpUser || ''} onChange={(e) => updateSettings({ emailSmtpUser: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" placeholder="user@gmail.com" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-400 mb-1">SMTP Password</label>
+                      <input type="password" value={settings.emailSmtpPass || ''} onChange={(e) => updateSettings({ emailSmtpPass: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" placeholder="App Password" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-400 mb-1">From Email</label>
+                      <input type="text" value={settings.emailFrom || ''} onChange={(e) => updateSettings({ emailFrom: e.target.value })} className="w-full glass-input p-2.5 rounded-lg text-xs font-mono" placeholder="you@example.com" />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           )}

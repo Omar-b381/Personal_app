@@ -171,6 +171,26 @@ async function runMultiAgentCrew(userMessage, contextSnapshot, settings) {
     requiredAgents.push('reem');
   }
 
+  // V3: فحص زياد (مقابلات)
+  if (text.includes('مقابلة') || text.includes('interview') || text.includes('تقييم') || text.includes('سؤال تقني')) {
+    if (!requiredAgents.includes('ziad')) requiredAgents.push('ziad');
+  }
+
+  // V3: فحص زياد (عروض ذكية)
+  if (text.includes('عرض ذكي') || text.includes('proposal') || text.includes('تسعير')) {
+    if (!requiredAgents.includes('ziad')) requiredAgents.push('ziad');
+  }
+
+  // V3: فحص ياسر (LinkedIn)
+  if (text.includes('لينكدإن') || text.includes('linkedin') || text.includes('headline') || text.includes('ssi') || text.includes('ملف شخصي')) {
+    if (!requiredAgents.includes('yasser')) requiredAgents.push('yasser');
+  }
+
+  // V3: فحص الذاكرة
+  if (text.includes('ذاكرة') || text.includes('تذكر') || text.includes('memory')) {
+    if (!requiredAgents.includes('wafaa')) requiredAgents.push('wafaa');
+  }
+
   // إذا لم يتطابق أي وكيل محدد، يتم توجيه الطلب لـ وفاء (المنسقة العامة) مباشرة
   if (requiredAgents.length === 0) {
     return await executeAgentCall('wafaa', `${userMessage}\n\n${contextSnapshot}`, settings);

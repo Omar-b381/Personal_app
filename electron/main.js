@@ -163,6 +163,109 @@ app.whenReady().then(() => {
     return true;
   });
 
+  // V3: معالجات الذاكرة الذكية
+  ipcMain.handle('memory:save', async (event, { type, content, context, tags }) => {
+    try {
+      const memoryEngine = require('./memory/memory-engine');
+      return await memoryEngine.saveMemory(type, content, context, tags);
+    } catch (e) {
+      console.error('خطأ في حفظ الذاكرة:', e);
+      return null;
+    }
+  });
+
+  ipcMain.handle('memory:recall', async (event, { query, type, limit }) => {
+    try {
+      const memoryEngine = require('./memory/memory-engine');
+      return await memoryEngine.recallMemories(query, type, limit);
+    } catch (e) {
+      console.error('خطأ في استرجاع الذاكرة:', e);
+      return [];
+    }
+  });
+
+  ipcMain.handle('memory:getAll', async () => {
+    try {
+      const memoryEngine = require('./memory/memory-engine');
+      return await memoryEngine.getAllMemories();
+    } catch (e) {
+      console.error('خطأ في جلب الذكريات:', e);
+      return [];
+    }
+  });
+
+  ipcMain.handle('memory:delete', async (event, { id }) => {
+    try {
+      const memoryEngine = require('./memory/memory-engine');
+      return await memoryEngine.deleteMemory(id);
+    } catch (e) {
+      console.error('خطأ في حذف الذاكرة:', e);
+      return false;
+    }
+  });
+
+  ipcMain.handle('memory:compress', async (event, { settings }) => {
+    try {
+      const memoryEngine = require('./memory/memory-engine');
+      return await memoryEngine.compressOldMemories(settings);
+    } catch (e) {
+      console.error('خطأ في ضغط الذاكرة:', e);
+      return false;
+    }
+  });
+
+  ipcMain.handle('memory:extract', async (event, { userMessage, aiResponse }) => {
+    try {
+      const memoryEngine = require('./memory/memory-engine');
+      return await memoryEngine.extractAndSaveMemories(userMessage, aiResponse);
+    } catch (e) {
+      console.error('خطأ في استخراج الذكريات:', e);
+      return [];
+    }
+  });
+
+  // V3: معالجات كشف الأنماط
+  ipcMain.handle('patterns:detect', async (event, data) => {
+    try {
+      const patternDetector = require('./memory/pattern-detector');
+      return await patternDetector.detectPatterns(data);
+    } catch (e) {
+      console.error('خطأ في كشف الأنماط:', e);
+      return [];
+    }
+  });
+
+  // V3: معالجات محرك التعلم
+  ipcMain.handle('learning:morningBrief', async (event, { state, patterns }) => {
+    try {
+      const learningEngine = require('./memory/learning-engine');
+      return await learningEngine.generateMorningBriefPrompt(state, patterns);
+    } catch (e) {
+      console.error('خطأ في توليد الملخص الصباحي:', e);
+      return '';
+    }
+  });
+
+  ipcMain.handle('learning:weeklyReview', async (event, { state, patterns }) => {
+    try {
+      const learningEngine = require('./memory/learning-engine');
+      return await learningEngine.generateWeeklyReviewPrompt(state, patterns);
+    } catch (e) {
+      console.error('خطأ في توليد المراجعة الأسبوعية:', e);
+      return '';
+    }
+  });
+
+  ipcMain.handle('learning:insights', async (event, { patterns, state }) => {
+    try {
+      const learningEngine = require('./memory/learning-engine');
+      return await learningEngine.getProactiveInsights(patterns, state);
+    } catch (e) {
+      console.error('خطأ في جلب الرؤى الاستباقية:', e);
+      return [];
+    }
+  });
+
   createWindow();
 
   app.on('activate', () => {
