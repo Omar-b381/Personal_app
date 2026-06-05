@@ -145,9 +145,9 @@ function App() {
       <aside className={`glass-panel z-30 flex flex-col justify-between transition-all duration-300 ${
         sidebarOpen ? 'w-64' : 'w-20'
       } h-full border-l border-white/5`}>
-        <div>
+        <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
           {/* ترويسة التطبيق */}
-          <div className="flex h-20 items-center justify-between px-4 border-b border-white/5">
+          <div className="flex h-20 items-center justify-between px-4 border-b border-white/5 flex-shrink-0">
             {sidebarOpen ? (
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-accent shadow-lg shadow-primary/20">
@@ -172,7 +172,7 @@ function App() {
           </div>
 
           {/* قائمة الملاحة */}
-          <nav className="mt-6 space-y-1 px-3">
+          <nav className="mt-6 space-y-1 px-3 overflow-y-auto flex-1 pr-1 pb-4 custom-scrollbar">
             {menuItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -204,7 +204,7 @@ function App() {
         </div>
 
         {/* المساعد وفاء - مؤشر الحالة في أسفل القائمة */}
-        <div className="p-4 border-t border-white/5">
+        <div className="p-4 border-t border-white/5 flex-shrink-0">
           {sidebarOpen ? (
             <div 
               onClick={() => setActiveTab('ai-chat')}
