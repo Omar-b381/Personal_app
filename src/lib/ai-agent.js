@@ -4,33 +4,52 @@
 export function generateContextSnapshot(state) {
   const today = new Date().toISOString().split('T')[0];
   
-  // 1. تلخيص المهام
+  // 1. تلخيص المهام ومؤشر المماطلة (Procrastination Index)
   const totalTasks = state.tasks.length;
   const todoTasks = state.tasks.filter(t => t.status === 'todo' || t.status === 'in_progress');
   const urgentImportantTasks = todoTasks.filter(t => t.priority === 'urgent_important');
   const overdueTasks = todoTasks.filter(t => t.due_date && t.due_date < today);
+  const procrastinationIndex = todoTasks.length > 0 ? Math.round((overdueTasks.length / todoTasks.length) * 100) : 0;
   
-  const tasksSummary = `المهام الحالية: ${totalTasks} إجمالاً، ${todoTasks.length} معلقة.
+  const tasksSummary = `المهام والإنتاجية:
+- إجمالي المهام: ${totalTasks}، المهام المعلقة: ${todoTasks.length}.
+- مؤشر المماطلة (Procrastination Index): ${procrastinationIndex}%
 - مهام عاجلة وهامة جداً:
 ${urgentImportantTasks.map(t => `  • ${t.title} (تاريخ الاستحقاق: ${t.due_date || 'غير محدد'})`).join('\n') || '  لا توجد مهام عاجلة وهامة حالياً.'}
 - مهام متأخرة عن وقتها:
 ${overdueTasks.map(t => `  • ${t.title} (كانت تستحق في: ${t.due_date})`).join('\n') || '  لا توجد مهام متأخرة.'}`;
 
-  // 2. تلخيص المالية
+  // 2. تلخيص المالية والادخار المتوقع
   const income = state.transactions.filter(t => t.type === 'income').reduce((acc, t) => acc + Number(t.amount), 0);
   const expense = state.transactions.filter(t => t.type === 'expense').reduce((acc, t) => acc + Number(t.amount), 0);
   const netSavings = income - expense;
-  const transactionsSummary = `الحالة المالية هذا الشهر:
-- إجمالي الإيرادات المسجلة: ${income.toLocaleString()} ج.م
-- إجمالي المصاريف المسجلة: ${expense.toLocaleString()} ج.م
-- صافي الفائض/الادخار: ${netSavings.toLocaleString()} ج.م`;
+  const transactionsSummary = `التحليلات المالية والادخار:
+- إجمالي الإيرادات: ${income.toLocaleString()} ج.م، إجمالي المصاريف: ${expense.toLocaleString()} ج.م.
+- صافي الفائض الحالي: ${netSavings.toLocaleString()} ج.م.
+- توقعات الادخار لنهاية الشهر: ${netSavings.toLocaleString()} ج.م.`;
 
-  // 3. تلخيص العادات اليومية
+  // 3. تلخيص الصحة والعادات ومؤشر الاحتراق النفسي (Burnout Risk)
   const activeHabits = state.habits.filter(h => h.is_active);
   const completedToday = state.habitLogs.filter(log => log.date === today);
-  const habitsSummary = `تتبع العادات اليوم:
-- العادات النشطة: ${activeHabits.length}
-- العادات المكتملة اليوم: ${completedToday.length} من أصل ${activeHabits.length} عادات.
+  
+  // الاحتراق النفسي: مرتفع إذا كانت المماطلة عالية والعادات المهجورة كثيرة
+  let burnoutRisk = 'منخفض';
+  if (procrastinationIndex > 50 || overdueTasks.length > 5) {
+    burnoutRisk = 'مرتفع ⛔';
+  } else if (procrastinationIndex > 25 || overdueTasks.length > 2) {
+    burnoutRisk = 'متوسط ⚠️';
+  }
+  
+  const laylaAdvice = burnoutRisk === 'مرتفع ⛔' 
+    ? 'توصية ليلى: خطر الاحتراق النفسي مرتفع! ننصح بأخذ استراحة فورية وتقليل عدد المهام المخطط لها اليوم، والتركيز على التنفس والتأمل.'
+    : burnoutRisk === 'متوسط ⚠️'
+    ? 'توصية ليلى: هناك تراجع بسيط في الإنجاز. حاول تقسيم المهام الكبيرة إلى مهام بالغة الصغر (Micro-habits) لإنعاش حماسك.'
+    : 'توصية ليلى: مستواك مستقر وجيد جداً! حافظ على روتين نومك وتناول المياه بانتظام اليوم.';
+
+  const habitsSummary = `الصحة والعادات (Layla's Metrics):
+- العادات النشطة: ${activeHabits.length}، المكتملة اليوم: ${completedToday.length} من أصل ${activeHabits.length}.
+- مؤشر الاحتراق النفسي (Burnout Risk): ${burnoutRisk}
+- نصيحة الطاقة اليومية: ${laylaAdvice}
 ${activeHabits.map(h => {
     const isDone = completedToday.some(log => log.habit_id === h.id);
     return `  • [${isDone ? '✓ مكتملة' : '× غير مكتملة'}] ${h.name}`;
@@ -38,7 +57,7 @@ ${activeHabits.map(h => {
 
   // 4. سياق البراند الشخصي
   const brand = state.brandProfile;
-  const brandSummary = `البراند الشخصي الحالي لـ ${brand.name || 'المستخدم'}:
+  const brandSummary = `البراند الشخصي والتسويق لـ ${brand.name || 'المستخدم'}:
 - المجال (Niche): ${brand.niche || 'غير محدد'}
 - الجمهور المستهدف: ${brand.target_audience || 'غير محدد'}
 - القيمة المقترحة: ${brand.value_proposition || 'غير محدد'}
@@ -54,12 +73,12 @@ ${upcomingFollowups.map(c => `  • مع ${c.name} (${c.title || 'بدون مس�
   // 6. ذاكرة وفاء طويلة الأمد
   const memories = state.memories || [];
   const recentMemories = memories.slice(-5);
-  const memorySummary = `ذاكرة وفاء:
+  const memorySummary = `ذاكرة وفاء السياقية:
 - إجمالي الذكريات المخزنة: ${memories.length}
-- أحدث الذكريات:
+- أحدث الذكريات المسترجعة:
 ${recentMemories.map(m => `  • [${m.type}] ${m.content}`).join('\n') || '  لا توجد ذكريات مخزنة بعد.'}`;
 
-  return `السياق الحالي للمستخدم:
+  return `السياق الحالي للمستخدم (LifeOS V4):
 ------------------------------
 التاريخ اليوم: ${today}
 اسم المستخدم: ${state.settings.userName || 'أحمد'}
@@ -208,6 +227,31 @@ ${contextSnapshot}`
     return {
       task: 'memory_search',
       prompt: `ابحثي في ذاكرتك عن: "${query || 'كل الذكريات المخزنة'}". استرجعي المعلومات ذات الصلة وقدميها بشكل منظم.\n\n${contextSnapshot}`
+    };
+  }
+
+  if (text.startsWith('/تغريدة')) {
+    const topic = text.replace('/تغريدة', '').trim();
+    return {
+      task: 'tweet_generation',
+      prompt: `اكتب لي مسودة تغريدة أو سلسلة تغريدات (Thread) احترافية ومثيرة للاهتمام وجذابة باللغة العربية حول موضوع: "${topic || 'مشاريع الذكاء الاصطناعي'}".
+اجعلها مناسبة لمنصة X/Twitter بنبرة قوية (Hook مبدع، استخدام الهاشتاغات المناسبة، وتناسب هوية براندي المهني الموضح في السياق).\n\n${contextSnapshot}`
+    };
+  }
+
+  if (text.startsWith('/تحليل-نشاط')) {
+    return {
+      task: 'activity_diagnostic',
+      prompt: `حلل نشاطي اليومي الحالي وسلسلة إنجاز المهام والعادات.
+قدم لي تقريراً وافياً بالتعاون بين ليلى وزياد يشخص مستوى الطاقة ويقيّم خطر الاحتراق النفسي (Burnout)، مع خطوات عملية بالغة الصغر (Micro-adjustments) لإعادة التوازن للروتين اليومي.\n\n${contextSnapshot}`
+    };
+  }
+
+  if (text.startsWith('/أتمتة-كاملة')) {
+    return {
+      task: 'autonomous_automation',
+      prompt: `قم بعمل فحص فوري ذاتي لجميع قواعد الأتمتة المعرفة لدي.
+تحقق من حالتها وجدولتها، وقدم اقتراحات لزيادة إنتاجية القواعد وتجنب المشاكل التقنية أو التعارضات بين الجداول الزمنية المختلفة.\n\n${contextSnapshot}`
     };
   }
 

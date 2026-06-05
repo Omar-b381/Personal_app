@@ -55,6 +55,24 @@ async function handleAIRequest({ task, prompt, provider, apiKey, model, baseUrl,
     return await executeAgentCall('wafaa', prompt, settings);
   }
 
+  // V4: مهام التغريدات والسوشيال المهنية
+  if (task === 'tweet_generation') {
+    const { executeAgentCall } = require('./multi-agent-crew');
+    return await executeAgentCall('yasser', prompt, settings);
+  }
+
+  // V4: تشخيص النشاط والاحتراق النفسي
+  if (task === 'activity_diagnostic') {
+    const { executeAgentCall } = require('./multi-agent-crew');
+    return await executeAgentCall('layla', prompt, settings);
+  }
+
+  // V4: فحص الأتمتة الكاملة
+  if (task === 'autonomous_automation') {
+    const { executeAgentCall } = require('./multi-agent-crew');
+    return await executeAgentCall('wafaa', prompt, settings);
+  }
+
   // تشغيل طلب المستخدم عبر طاقم الوكلاء المنسقين
   return await runMultiAgentCrew(prompt, context || '', settings);
 }
