@@ -56,6 +56,11 @@ export const useLifeStore = create((set, get) => {
     proposals: getLocalData('proposals', []),
     automationRules: getLocalData('automation_rules', []),
     
+    // V5: state keys
+    socialQueue: getLocalData('social_queue', []),
+    freelanceLeads: getLocalData('freelance_leads', []),
+    automationFailures: getLocalData('automation_failures', []),
+    
     // إعدادات التطبيق والمفاتيح الحساسة
     settings: {
       userName: localStorage.getItem('lifeos_user_name') || 'مستخدم جديد',
@@ -98,7 +103,9 @@ export const useLifeStore = create((set, get) => {
       emailSmtpHost: localStorage.getItem('lifeos_email_smtp_host') || '',
       emailSmtpUser: localStorage.getItem('lifeos_email_smtp_user') || '',
       emailSmtpPass: localStorage.getItem('lifeos_email_smtp_pass') || '',
-      emailFrom: localStorage.getItem('lifeos_email_from') || ''
+      emailFrom: localStorage.getItem('lifeos_email_from') || '',
+      arabicTtsVoice: localStorage.getItem('lifeos_arabic_tts_voice') || '',
+      arabicTtsEnabled: localStorage.getItem('lifeos_arabic_tts_enabled') === 'true'
     },
 
     // دالة تهيئة الاتصال بـ Supabase وجلب البيانات كاملة
@@ -180,6 +187,22 @@ export const useLifeStore = create((set, get) => {
         const automationRules = get().automationRules;
         if (automationRules.length > 0) {
           await client.from('automation_rules').upsert(automationRules);
+        }
+
+        // V5: Sync tables
+        const socialQueue = get().socialQueue;
+        if (socialQueue.length > 0) {
+          await client.from('social_queue').upsert(socialQueue);
+        }
+
+        const freelanceLeads = get().freelanceLeads;
+        if (freelanceLeads.length > 0) {
+          await client.from('freelance_leads').upsert(freelanceLeads);
+        }
+
+        const automationFailures = get().automationFailures;
+        if (automationFailures.length > 0) {
+          await client.from('automation_failures').upsert(automationFailures);
         }
 
         console.log("تم رفع ومزامنة جميع البيانات المحلية بنجاح!");
@@ -469,6 +492,8 @@ export const useLifeStore = create((set, get) => {
       if (newSettings.emailSmtpUser !== undefined) localStorage.setItem('lifeos_email_smtp_user', newSettings.emailSmtpUser);
       if (newSettings.emailSmtpPass !== undefined) localStorage.setItem('lifeos_email_smtp_pass', newSettings.emailSmtpPass);
       if (newSettings.emailFrom !== undefined) localStorage.setItem('lifeos_email_from', newSettings.emailFrom);
+      if (newSettings.arabicTtsVoice !== undefined) localStorage.setItem('lifeos_arabic_tts_voice', newSettings.arabicTtsVoice);
+      if (newSettings.arabicTtsEnabled !== undefined) localStorage.setItem('lifeos_arabic_tts_enabled', String(newSettings.arabicTtsEnabled));
 
       // إذا تغيرت إعدادات Supabase، نقوم بإعادة المحاولة والمزامنة
       if (newSettings.supabaseUrl !== undefined || newSettings.supabaseKey !== undefined) {
@@ -690,6 +715,118 @@ export const useLifeStore = create((set, get) => {
       const newRules = get().automationRules.map(r => r.id === id ? { ...r, isActive: !r.isActive } : r);
       set({ automationRules: newRules });
       saveLocalData('automation_rules', newRules);
+    },
+
+    // V5 Actions: Social Scheduler
+    addSocialPost: async (post) => {
+      const newPost = { id: crypto.randomUUID(), ...post, status: post.status || 'queued', created_at: new Date().toISOString() };
+      const newQueue = [...get().socialQueue, newPost];
+      set({ socialQueue: newQueue });
+      saveLocalData('social_queue', newQueue);
+
+      if (supabase) {
+        try {
+          await supabase.from('social_queue').upsert(newPost);
+        } catch (e) {
+          console.error("فشل حفظ المنشور في Supabase:", e);
+        }
+      }
+    },
+    updateSocialPost: async (id, updatedFields) => {
+      const newQueue = get().socialQueue.map(p => p.id === id ? { ...p, ...updatedFields } : p);
+      set({ socialQueue: newQueue });
+      saveLocalData('social_queue', newQueue);
+
+      if (supabase) {
+        try {
+          await supabase.from('social_queue').update(updatedFields).eq('id', id);
+        } catch (e) {
+          console.error("فشل تحديث المنشور في Supabase:", e);
+        }
+      }
+    },
+    deleteSocialPost: async (id) => {
+      const newQueue = get().socialQueue.filter(p => p.id !== id);
+      set({ socialQueue: newQueue });
+      saveLocalData('social_queue', newQueue);
+
+      if (supabase) {
+        try {
+          await supabase.from('social_queue').delete().eq('id', id);
+        } catch (e) {
+          console.error("فشل حذف المنشور من Supabase:", e);
+        }
+      }
+    },
+
+    // V5 Actions: Job Leads
+    addFreelanceLead: async (lead) => {
+      const newLead = { id: crypto.randomUUID(), ...lead, status: lead.status || 'open', created_at: new Date().toISOString() };
+      const newLeads = [...get().freelanceLeads, newLead];
+      set({ freelanceLeads: newLeads });
+      saveLocalData('freelance_leads', newLeads);
+
+      if (supabase) {
+        try {
+          await supabase.from('freelance_leads').upsert(newLead);
+        } catch (e) {
+          console.error("فشل حفظ المشروع في Supabase:", e);
+        }
+      }
+    },
+    updateFreelanceLead: async (id, updatedFields) => {
+      const newLeads = get().freelanceLeads.map(l => l.id === id ? { ...l, ...updatedFields } : l);
+      set({ freelanceLeads: newLeads });
+      saveLocalData('freelance_leads', newLeads);
+
+      if (supabase) {
+        try {
+          await supabase.from('freelance_leads').update(updatedFields).eq('id', id);
+        } catch (e) {
+          console.error("فشل تحديث المشروع في Supabase:", e);
+        }
+      }
+    },
+    deleteFreelanceLead: async (id) => {
+      const newLeads = get().freelanceLeads.filter(l => l.id !== id);
+      set({ freelanceLeads: newLeads });
+      saveLocalData('freelance_leads', newLeads);
+
+      if (supabase) {
+        try {
+          await supabase.from('freelance_leads').delete().eq('id', id);
+        } catch (e) {
+          console.error("فشل حذف المشروع من Supabase:", e);
+        }
+      }
+    },
+
+    // V5 Actions: Self-Healing Automation Logging
+    logAutomationFailure: async (failure) => {
+      const newFailure = { id: crypto.randomUUID(), ...failure, occurred_at: new Date().toISOString(), retries: failure.retries || 0 };
+      const newFailures = [...get().automationFailures, newFailure];
+      set({ automationFailures: newFailures });
+      saveLocalData('automation_failures', newFailures);
+
+      if (supabase) {
+        try {
+          await supabase.from('automation_failures').insert(newFailure);
+        } catch (e) {
+          console.error("فشل حفظ سجل الفشل في Supabase:", e);
+        }
+      }
+    },
+    clearAutomationFailures: async () => {
+      set({ automationFailures: [] });
+      saveLocalData('automation_failures', []);
+
+      if (supabase) {
+        try {
+          await supabase.from('automation_failures').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+        } catch (e) {
+          console.error("فشل حذف سجلات الفشل من Supabase:", e);
+        }
+      }
     }
   };
 });

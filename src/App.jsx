@@ -18,6 +18,9 @@ import InterviewCoach from './components/InterviewCoach';
 import ProposalBuilder from './components/ProposalBuilder';
 import LinkedInOptimizer from './components/LinkedInOptimizer';
 import AutomationDashboard from './components/AutomationDashboard';
+import PredictiveAnalytics from './components/PredictiveAnalytics';
+import SocialScheduler from './components/SocialScheduler';
+import JobScraper from './components/JobScraper';
 import { 
   LayoutDashboard, 
   CheckSquare, 
@@ -114,6 +117,20 @@ function App() {
     setDayName(today.toLocaleDateString('ar-EG', { weekday: 'long' }));
   }, []);
 
+  const [voices, setVoices] = useState([]);
+
+  useEffect(() => {
+    const loadVoices = () => {
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        setVoices(window.speechSynthesis.getVoices());
+      }
+    };
+    loadVoices();
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+  }, []);
+
   const menuItems = [
     { id: 'dashboard', name: 'لوحة التحكم', icon: LayoutDashboard, color: '#1B4FE4' },
     { id: 'tasks', name: 'المهام والتركيز', icon: CheckSquare, color: '#6366F1' },
@@ -132,6 +149,9 @@ function App() {
     { id: 'proposal-builder', name: 'مولّد العروض', icon: FileSignature, color: '#F59E0B' },
     { id: 'linkedin-optimizer', name: 'محسّن LinkedIn', icon: Globe, color: '#0EA5E9' },
     { id: 'automation', name: 'الأتمتة الذكية', icon: Zap, color: '#10B981' },
+    { id: 'predictive-analytics', name: 'التحليلات التنبؤية', icon: Brain, color: '#1B4FE4' },
+    { id: 'social-scheduler', name: 'جدولة المحتوى', icon: Calendar, color: '#EC4899' },
+    { id: 'job-scraper', name: 'مطابق عروض العمل', icon: Briefcase, color: '#F59E0B' },
     { id: 'settings', name: 'الإعدادات', icon: Settings, color: '#9CA3AF' }
   ];
 
@@ -322,6 +342,9 @@ function App() {
           {activeTab === 'proposal-builder' && <ProposalBuilder />}
           {activeTab === 'linkedin-optimizer' && <LinkedInOptimizer />}
           {activeTab === 'automation' && <AutomationDashboard />}
+          {activeTab === 'predictive-analytics' && <PredictiveAnalytics />}
+          {activeTab === 'social-scheduler' && <SocialScheduler />}
+          {activeTab === 'job-scraper' && <JobScraper />}
 
           {/* V3: لوحة الأوامر السريعة العائمة */}
           <CommandPalette 
@@ -565,6 +588,47 @@ function App() {
                     </div>
                   </div>
                 </div>
+
+                {/* وفاء الصوتية (TTS) */}
+                <div className="p-5 rounded-2xl bg-white/5 border border-white/5 space-y-4">
+                  <h4 className="text-sm font-bold text-white font-cairo text-right">الإعدادات الصوتية لـ وفاء (Text-to-Speech)</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-gray-400 mb-1 text-right">نطق إجابات وفاء باللغة العربية</label>
+                      <label className="relative inline-flex items-center cursor-pointer mt-2">
+                        <input 
+                          type="checkbox" 
+                          checked={settings.arabicTtsEnabled || false} 
+                          onChange={(e) => updateSettings({ arabicTtsEnabled: e.target.checked })} 
+                          className="sr-only peer" 
+                        />
+                        <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-accent"></div>
+                        <span className="mr-3 text-xs font-bold text-gray-300">تفعيل نطق الردود تلقائياً</span>
+                      </label>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-400 mb-1 text-right">اختيار الصوت العربي المفضّل</label>
+                      <select 
+                        value={settings.arabicTtsVoice || ''} 
+                        onChange={(e) => updateSettings({ arabicTtsVoice: e.target.value })} 
+                        className="w-full glass-input p-2.5 rounded-lg text-xs text-right"
+                      >
+                        <option value="">الصوت الافتراضي للجهاز</option>
+                        {voices
+                          .filter(v => v.lang.toLowerCase().startsWith('ar'))
+                          .map((voice, idx) => (
+                            <option key={idx} value={voice.voiceURI}>
+                              {voice.name} ({voice.lang})
+                            </option>
+                          ))}
+                        {voices.filter(v => v.lang.toLowerCase().startsWith('ar')).length === 0 && (
+                          <option disabled>لا تتوفر أصوات عربية مثبتة بالمتصفح</option>
+                        )}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
               </div>
             </div>
           )}

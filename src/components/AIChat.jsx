@@ -99,7 +99,7 @@ function AIChat() {
   };
 
   const speakText = (text) => {
-    if (isMuted || !window.speechSynthesis) return;
+    if (isMuted || !settings.arabicTtsEnabled || !window.speechSynthesis) return;
     window.speechSynthesis.cancel();
     
     // تنظيف الرسالة من أكواد Markdown قبل النطق
@@ -112,7 +112,13 @@ function AIChat() {
     utterance.lang = 'ar-EG';
     
     const voices = window.speechSynthesis.getVoices();
-    const arabicVoice = voices.find(v => v.lang.startsWith('ar'));
+    let arabicVoice = null;
+    if (settings.arabicTtsVoice) {
+      arabicVoice = voices.find(v => v.voiceURI === settings.arabicTtsVoice);
+    }
+    if (!arabicVoice) {
+      arabicVoice = voices.find(v => v.lang.toLowerCase().startsWith('ar'));
+    }
     if (arabicVoice) utterance.voice = arabicVoice;
     
     window.speechSynthesis.speak(utterance);

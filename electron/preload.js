@@ -24,5 +24,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   detectPatterns: (data) => ipcRenderer.invoke('patterns:detect', data),
   generateMorningBrief: (state, patterns) => ipcRenderer.invoke('learning:morningBrief', { state, patterns }),
   generateWeeklyReview: (state, patterns) => ipcRenderer.invoke('learning:weeklyReview', { state, patterns }),
-  getInsights: (patterns, state) => ipcRenderer.invoke('learning:insights', { patterns, state })
+  getInsights: (patterns, state) => ipcRenderer.invoke('learning:insights', { patterns, state }),
+
+  // V5: Predictive Analytics & Scraper Matcher
+  getPredictiveData: (data) => ipcRenderer.invoke('predictive:get-forecasts', data),
+  getFreelanceLeads: (niche) => ipcRenderer.invoke('job:get-leads', { niche }),
+  analyzeJobLead: (jobDescription, brandProfile) => ipcRenderer.invoke('job:analyze', { jobDescription, brandProfile })
 });

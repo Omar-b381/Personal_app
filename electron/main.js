@@ -266,6 +266,40 @@ app.whenReady().then(() => {
     }
   });
 
+  // V5: معالجات التحليلات التنبؤية والمشاريع
+  ipcMain.handle('predictive:get-forecasts', async (event, { transactions, tasks, habitLogs, memories, contacts }) => {
+    try {
+      const engine = require('./memory/predictive-engine');
+      const expenseForecast = engine.forecastExpenses(transactions || []);
+      const burnoutPrediction = engine.predictBurnoutTrend(tasks || [], habitLogs || []);
+      const memoryNetwork = engine.mapMemoryNetwork(memories || [], contacts || [], tasks || []);
+      return { expenseForecast, burnoutPrediction, memoryNetwork };
+    } catch (e) {
+      console.error('خطأ في تحليلات التوقع:', e);
+      return { expenseForecast: null, burnoutPrediction: null, memoryNetwork: null };
+    }
+  });
+
+  ipcMain.handle('job:get-leads', async (event, { niche }) => {
+    try {
+      const jobAgent = require('./ai-providers/job-agent');
+      return jobAgent.generateMockLeads(niche);
+    } catch (e) {
+      console.error('خطأ في جلب المشاريع:', e);
+      return [];
+    }
+  });
+
+  ipcMain.handle('job:analyze', async (event, { jobDescription, brandProfile }) => {
+    try {
+      const jobAgent = require('./ai-providers/job-agent');
+      return jobAgent.evaluateLeadMatch(jobDescription, brandProfile);
+    } catch (e) {
+      console.error('خطأ في تحليل المشروع:', e);
+      return null;
+    }
+  });
+
   createWindow();
 
   app.on('activate', () => {
